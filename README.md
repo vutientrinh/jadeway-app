@@ -23,10 +23,10 @@ send an `Idempotency-Key`, so a retry never charges twice.
 
 ## Folder layout this repo expects
 
-This repo is the `apps/` folder of the main project and uses two sibling folders:
+The mobile app lives in `apps/` of the jadeway monorepo and uses two sibling folders:
 
 ```
-Payment_Project/
+jadeway/
   apps/                 ← this repo
   frontend/             ← web repo: its TypeScript contract types are imported type-only via `@web/*`
   tools/mock-server/    ← fake backend on :4010 that reuses frontend/src/mocks
