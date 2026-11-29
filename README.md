@@ -3,8 +3,8 @@
 The shopper app of **Jadeway**, a learning project about how a **marketplace with a built-in
 e-wallet** works (escrow, ledger, refunds). Built with **Expo SDK 58 + Expo Router**. It runs in
 **Expo Go** on a real phone and in the browser (`npm run web`), with no native build needed.
-The web storefront, seller portal and back office live in the sibling repo
-[`frontend`](https://github.com/vutientrinh/frontend).
+The web storefront, seller portal and back office live in [`frontend/`](../frontend/) of this
+repository.
 
 ## What's in the app
 
@@ -21,14 +21,14 @@ The web storefront, seller portal and back office live in the sibling repo
 Money is always a decimal string (big.js), never a float. Payment, checkout and transfer requests
 send an `Idempotency-Key`, so a retry never charges twice.
 
-## Folder layout this repo expects
+## Folder layout the app expects
 
 The mobile app lives in `apps/` of the jadeway monorepo and uses two sibling folders:
 
 ```
 jadeway/
-  apps/                 ← this repo
-  frontend/             ← web repo: its TypeScript contract types are imported type-only via `@web/*`
+  apps/                 ← this app
+  frontend/             ← web app: its TypeScript contract types are imported type-only via `@web/*`
   tools/mock-server/    ← fake backend on :4010 that reuses frontend/src/mocks
 ```
 
@@ -58,7 +58,7 @@ The iOS simulator needs a Mac. On Windows, use a real phone, `npm run web`, or a
 
 ## Design
 
-Tokens follow the project brand plan (`docs/design/DESIGN.md` in the main project) and match the web app:
+Tokens follow the project brand plan ([`docs/design/DESIGN.md`](../docs/design/DESIGN.md)) and match the web app:
 
 - **Colour:** brand teal as the primary colour, tinted neutrals, and a rose accent used only for
   deals and sale prices. Light and dark themes come from the same tokens. The brand gradient is allowed
@@ -78,7 +78,7 @@ Tokens live only in `src/theme`; screens never use raw colours.
 - App icon, adaptive icon, splash and favicon are in `assets/brand`, built by
   `scripts/build-app-icons.js` (usage in the file header).
 - Illustrations (unDraw, recoloured to the theme) are SVGs in `assets/illustrations`. After changing
-  one, run `npm run illustrations`. Sources and licences: `docs/design/assets.md` in the main project.
+  one, run `npm run illustrations`. Sources and licences: [`docs/design/assets.md`](../docs/design/assets.md).
 - Expo Go shows its own icon and splash; the app's icon and splash appear in a development or store build.
 
 ## Project layout
