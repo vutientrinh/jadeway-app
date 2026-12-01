@@ -56,19 +56,25 @@ describe('OtpInput', () => {
 });
 
 describe('tab shell', () => {
-  it('renders the five destinations with no cart badge for guests', async () => {
+  it('renders the four destinations with no Categories tab and no cart badge for guests', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const warn = jest.spyOn(console, 'warn');
     await renderRouter({
       '(tabs)/_layout': () => <QueryClientProvider client={client}><TabLayout /></QueryClientProvider>,
       '(tabs)/index': () => <Text>Home content</Text>,
-      '(tabs)/categories/index': () => <Text>Categories content</Text>,
       '(tabs)/wallet/index': () => <Text>Wallet content</Text>,
       '(tabs)/cart/index': () => <Text>Cart content</Text>,
       '(tabs)/me/index': () => <Text>Me content</Text>,
+      // Pushed route outside the tab group: it must not add a tab.
+      'categories/index': () => <Text>Categories content</Text>,
     }, { initialUrl: '/' });
     expect(screen.getByText('Home content')).toBeTruthy();
-    for (const label of ['Categories', 'Wallet', 'Cart', 'Me']) expect(screen.getByText(label)).toBeTruthy();
+    for (const label of ['Home', 'Wallet', 'Cart', 'Me']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.queryByText('Categories')).toBeNull();
     expect(screen.queryByText('0')).toBeNull();
+    // A Tabs.Screen entry left behind for a route that no longer exists only shows up as a router warning.
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('No route named'), expect.anything());
+    warn.mockRestore();
   });
 });
 

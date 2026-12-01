@@ -24,7 +24,7 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 | `Money` | **The signature: every amount.** `amount` (decimal string), `currency`, `size` (type token, default `body`; `display` for balance/checkout total), `direction` (`in` → `+` success, `out` → `−`), `tone` (`default muted success deal`), `strike`, `style` (number style; mark follows its size/colour). Renders `1.250.000 ₫` |
 | `AppText` | `variant` (type token), `tone` (`default muted primary success warning destructive deal`) |
 | `Screen` | `children`, `refreshing`, `onRefresh`, `scroll` (default true), `style`, `edges` (safe-area edges, default all). With a `BottomBar` inside, pass `edges={['top', 'left', 'right']}`, or keep the bar a sibling of `Screen`, so the bottom inset is applied once |
-| `AppHeader` | `title`, `subtitle`, `onBack` (handler, or `true` = back / Home), `right` (`IconButton`s), **`large`** (h1, no divider: tab roots Home/Categories/Wallet/Cart/Me/My orders). Pushed screens use the compact default (back + h3 + divider) |
+| `AppHeader` | `title`, `subtitle`, `onBack` (handler, or `true` = back / Home), `right` (`IconButton`s), **`large`** (h1, no divider: tab roots Home/Wallet/Cart/Me, plus My orders). Pushed screens use the compact default (back + h3 + divider) |
 | `IconButton` | `icon`, `accessibilityLabel`, `onPress`, `badge`, `color`, `style`. Round 48 pt, scales on press. Header/toolbar actions |
 | `PressableScale` | `Pressable` props + `scaleTo` (0.97), `haptic`, `containerStyle` (wrapper, e.g. `flex: 1`). Press feedback for tiles/cards; no scale with reduce motion |
 | `SectionHeader` | `title`, `actionLabel`, `onAction` ("See all" link, 48 pt) |

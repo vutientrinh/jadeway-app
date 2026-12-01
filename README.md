@@ -11,7 +11,7 @@ repository.
 | Tab / flow | Screens |
 | --- | --- |
 | **Home** | Deals, quick actions (Scan QR, Top up, Send), product grid |
-| **Categories / Search** | Category tree, search with sort and filters, shop pages |
+| **Categories / Search** | Category tree (from Home → "See all"), search with sort and filters, shop pages |
 | **Product** | Gallery, price and discount, variants, shipping, seller, specs, reviews, sticky buy bar |
 | **Cart → Checkout → Pay** | Cart grouped by seller, address and shipping, pay by wallet (OTP if needed), order success |
 | **Orders** | My orders, order detail with a tracking timeline |
@@ -84,7 +84,7 @@ Tokens live only in `src/theme`; screens never use raw colours.
 ## Project layout
 
 ```
-app/              Expo Router routes: (auth), (tabs)/{index,categories,wallet,cart,me},
+app/              Expo Router routes: (auth), (tabs)/{index,wallet,cart,me}, categories,
                   product, shop, search, checkout, pay, order-success, orders, wallet/*, notifications
 src/lib/          API client, auth and session (expo-secure-store), query client, money and date helpers
 src/ui/           shared components: Button, Input, OtpInput, Money, Icon, StatusBadge, ...
@@ -104,7 +104,7 @@ Run these from this folder before you push:
 ```bash
 npx tsc --noEmit
 npx expo lint          # 0 errors, 0 warnings
-npx jest               # 12 suites, 58 tests
+npx jest               # 17 suites, 103 tests
 npx expo export --platform web
 ```
 

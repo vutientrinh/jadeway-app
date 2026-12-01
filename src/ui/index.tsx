@@ -50,7 +50,7 @@ export function Screen({ children, refreshing, onRefresh, scroll = true, style, 
 
 /**
  * Screen header. Two styles, used the same way on every screen:
- * - `large` for tab roots (Home, Categories, Wallet, Cart, Me, My orders): h1 title, no divider.
+ * - `large` for tab roots (Home, Wallet, Cart, Me) and My orders: h1 title, no divider.
  * - default (compact) for pushed screens: back button + h3 title + hairline divider.
  * `right` takes `IconButton`s (bell, share, filter). `onBack` without a handler falls back to `router.back()`.
  */

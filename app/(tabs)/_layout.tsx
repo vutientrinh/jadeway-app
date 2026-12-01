@@ -32,7 +32,6 @@ export default function TabLayout() {
     tabBarBadgeStyle: { backgroundColor: tokens.primary, color: tokens.primaryForeground, fontFamily: fontFamily.title, fontSize: 11, minWidth: 18, height: 18, lineHeight: 18, borderRadius: radius.full },
   }}>
     <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('House') }} />
-    <Tabs.Screen name="categories" options={{ title: 'Categories', tabBarIcon: icon('LayoutGrid') }} />
     <Tabs.Screen name="wallet" options={{ title: 'Wallet', tabBarIcon: icon('Wallet') }} />
     <Tabs.Screen name="cart" options={{ title: 'Cart', tabBarBadge: badge, tabBarAccessibilityLabel: badge ? `Cart, ${badge} items` : 'Cart', tabBarIcon: icon('ShoppingCart') }} />
     <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: icon('CircleUserRound') }} />
