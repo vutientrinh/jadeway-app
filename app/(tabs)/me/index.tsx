@@ -9,7 +9,7 @@ import { useWallet } from '@/features/wallet/api';
 import { apiRequest, logout } from '@/lib/api';
 import { formatBadgeCount } from '@/lib/badge';
 import { queryClient } from '@/lib/query-client';
-import { AppHeader, BottomSheet, Button, ErrorState, Icon, IconButton, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, ErrorState, Icon, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { setThemePreference, useThemePreference, useTokens } from '@/theme/theme';
 import { fontFamily, radius, type } from '@/theme/tokens';
@@ -57,8 +57,8 @@ export default function MeScreen() {
   const verified = (user?.kycTier ?? 0) > 0;
   const refresh = () => { void userQuery.refetch(); void wallet.refetch(); counts.forEach((count) => { void count.refetch(); }); };
 
-  return <Screen refreshing={userQuery.isRefetching} onRefresh={refresh}>
-    <AppHeader large title="Me" right={<IconButton icon="Bell" accessibilityLabel="Notifications" onPress={() => router.push('/notifications')} />} />
+  return <Screen topBar={<BrandBar />} refreshing={userQuery.isRefetching} onRefresh={refresh}>
+    <AppHeader large title="Me" />
     <View style={{ width: '100%', maxWidth: 560, alignSelf: 'center', gap: 24, paddingTop: 8, paddingBottom: 32 }}>
       {userQuery.isPending ? <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}><Skeleton width={64} height={64} style={{ borderRadius: radius.full }} /><View style={{ flex: 1, gap: 8 }}><Skeleton width="60%" height={22} /><Skeleton width="40%" height={16} /></View></View> : null}
       {userQuery.isError ? <ErrorState message="Your account details could not be loaded." retry={() => { void userQuery.refetch(); }} /> : null}

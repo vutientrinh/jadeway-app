@@ -26,6 +26,15 @@ function defaultBaseUrl(): string {
 }
 
 export const API_BASE_URL = defaultBaseUrl();
+
+/** True when the API is the local mock server (port 4010), so the UI can tag the build as a demo. */
+export function isDemoBackend(baseUrl: string = API_BASE_URL): boolean {
+  try {
+    return new URL(baseUrl).port === '4010';
+  } catch {
+    return false;
+  }
+}
 let refreshPromise: Promise<boolean> | undefined;
 
 async function refreshAccessToken(): Promise<boolean> {

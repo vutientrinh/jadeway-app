@@ -54,3 +54,15 @@ describe('tokens', () => {
     expect(withAlpha('#fff', 2)).toBe('rgba(255, 255, 255, 1)');
   });
 });
+
+describe('isDemoBackend', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isDemoBackend } = require('./api') as typeof import('./api');
+  it('is true only for the mock server port', () => {
+    expect(isDemoBackend('http://localhost:4010/api')).toBe(true);
+    expect(isDemoBackend('http://192.168.1.20:4010/api')).toBe(true);
+    expect(isDemoBackend('https://api.jadeway.example/api')).toBe(false);
+    expect(isDemoBackend('http://localhost:8080/api')).toBe(false);
+    expect(isDemoBackend('not a url')).toBe(false);
+  });
+});

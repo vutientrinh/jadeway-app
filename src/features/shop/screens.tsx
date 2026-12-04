@@ -6,8 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import QRCode from 'react-native-qrcode-svg';
 import { useCampaigns } from '@/lib/campaigns';
-import { brand } from '@/config/brand';
-import { AppHeader, AppText, BottomBar, BottomSheet, Button, CampaignStrip, Card, CatalogImage, EmptyState, ErrorState, Icon, IconButton, Illustration, ListItem, Money,OtpInput, QuantityStepper, Screen, SectionHeader, Skeleton, StatusBadge, TextField, Toast, useTokens, type IconName } from '@/ui';
+import { AppHeader, AppText, BottomBar, BrandBar, BottomSheet, Button, CampaignStrip, Card, CatalogImage, EmptyState, ErrorState, Icon, IconButton, Illustration, ListItem, Money,OtpInput, QuantityStepper, Screen, SectionHeader, Skeleton, StatusBadge, TextField, Toast, useTokens, type IconName } from '@/ui';
 import { fontFamily, lightTokens, radius, touchTarget, type, withAlpha } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/motion';
 import { useAuth } from '@/lib/session';
@@ -57,9 +56,9 @@ const BAR_EDGES = ['top', 'left', 'right'] as const;
  * scroll view: inside it, a `BottomBar` would sit at the end of the content instead of the bottom of the screen.
  * Set `hasBar` while the overlay shows a `BottomBar`.
  */
-function ScrollWithOverlay({ children, overlay, hasBar, refreshing, onRefresh }: { children: ReactNode; overlay: ReactNode; hasBar: boolean; refreshing?: boolean; onRefresh?: () => void }) {
+function ScrollWithOverlay({ children, overlay, hasBar, refreshing, onRefresh, topBar }: { topBar?: ReactNode; children: ReactNode; overlay: ReactNode; hasBar: boolean; refreshing?: boolean; onRefresh?: () => void }) {
   const tokens = useTokens();
-  return <Screen scroll={false} style={{ padding: 0 }} edges={hasBar ? BAR_EDGES : undefined}>
+  return <Screen topBar={topBar} scroll={false} style={{ padding: 0 }} edges={hasBar ? BAR_EDGES : undefined}>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, flexGrow: 1 }} refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={tokens.primary} colors={[tokens.primary]} /> : undefined}>{children}</ScrollView>
     {overlay}
   </Screen>;
@@ -95,10 +94,9 @@ export function HomeScreen() {
   const campaigns = useCampaigns();
   const { refreshing, refresh } = useRefresh(home.refetch, campaigns.refetch, ...(auth.authenticated ? [wallet.refetch] : []));
   const data = home.data;
-  return <Screen refreshing={refreshing} onRefresh={refresh}>
+  return <Screen topBar={<BrandBar />} refreshing={refreshing} onRefresh={refresh}>
     <View style={contentStyle}>
       <View style={{ gap: 8 }}>
-        <AppHeader large title={brand.name} right={auth.authenticated ? <IconButton icon="Bell" accessibilityLabel="Notifications" onPress={() => router.push('/notifications')} /> : undefined} />
         <Pressable accessibilityRole="search" accessibilityLabel="Search products and shops" onPress={() => router.push('/search')}
           style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: pressed ? tokens.border : tokens.muted })}>
           <Icon name="Search" size={20} color={tokens.mutedForeground} /><Text numberOfLines={1} style={[type.body, { color: tokens.mutedForeground, flex: 1 }]}>Search products, shops…</Text>
@@ -474,7 +472,7 @@ export function CartScreen() {
       action={{ title: cart.data.selectedCount ? `Check out (${cart.data.selectedCount})` : 'Check out', onPress: checkout, disabled: !cart.data.selectedCount || update.isPending }} /> : null}
     <ToastAbove offset={hasItems ? barHeight : 0} visible={Boolean(pendingDelete)} message={`${pendingDelete?.name ?? 'Item'} removed`} actionLabel="Undo" onAction={() => { if (timer.current) clearTimeout(timer.current); setPendingDelete(null); }} onDismiss={() => { if (pendingDelete) finalizeDelete(pendingDelete); }} />
   </>;
-  return <ScrollWithOverlay overlay={overlay} hasBar={hasItems && Boolean(cart.data)} refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()}>
+  return <ScrollWithOverlay topBar={<BrandBar />} overlay={overlay} hasBar={hasItems && Boolean(cart.data)} refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()}>
     <View style={[contentStyle, { paddingBottom: hasItems ? barHeight + 24 : 32 }]}>
       <AppHeader large title="Cart" right={hasItems ? <Pressable accessibilityRole="checkbox" accessibilityLabel="Select all items" accessibilityState={{ checked: allSelected, disabled: update.isPending }} disabled={update.isPending} onPress={() => void updateSelection({ type: 'all' })} style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: pressed ? tokens.muted : 'transparent' })}><SelectMark kind="checkbox" selected={allSelected} /><Text style={[type.small, { color: tokens.foreground }]}>All</Text></Pressable> : undefined} />
       {cart.isLoading ? <>{[0, 1, 2].map((index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}><Skeleton width={72} height={72} style={{ borderRadius: radius.lg }} /><View style={{ flex: 1, gap: 8 }}><Skeleton height={14} /><Skeleton width="40%" height={14} /><Skeleton width="50%" height={18} /></View></View>)}</> : cart.isError ? <ErrorState illustration="error-generic" message={getErrorMessage(cart.error)} retry={() => void cart.refetch()} /> : !hasItems ? <>

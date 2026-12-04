@@ -114,3 +114,6 @@ npx expo export --platform web
   flow. The account becomes active after phone verification.
 - `saveImageToLibrary(uri)` (`src/lib/image-library.ts`) saves a local `file://` image with
   write-only photo permission and returns `{ ok, message }`.
+- Chrome device emulation (`npm run web`) draws no status bar or notch, so safe-area insets only show
+  on a real device or a simulator.
+- `Screen` renders the offline banner at the top of every screen while `onlineManager` reports offline.

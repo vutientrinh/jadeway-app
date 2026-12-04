@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import TabLayout from '../../app/(tabs)/_layout';
-import { BottomBar, Button, CatalogImage, EmptyState, Icon, IconButton, ListItem, Money, OtpInput, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, TextField } from './index';
+import { BottomBar, Button, CatalogImage, EmptyState, Icon, IconButton, ListItem, Money, OtpInput, Screen, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, TextField } from './index';
 import { PasswordStrength } from './auth';
 
 describe('Money (ledger numerals)', () => {
@@ -142,6 +142,21 @@ describe('TASK-027 F1 kit additions', () => {
     expect(view.getByLabelText('1,959,000 dong')).toBeTruthy();
     await fireEvent.press(view.getByLabelText('Check out'));
     expect(onPress).toHaveBeenCalled();
+  });
+
+  it('Screen shows the offline banner above its content only while offline', async () => {
+    const view = await render(<Screen><Text>Body</Text></Screen>);
+    expect(view.queryByText(/You’re offline/)).toBeNull();
+    await act(async () => { onlineManager.setOnline(false); });
+    try {
+      expect(view.getByText(/You’re offline/)).toBeTruthy();
+      const json = JSON.stringify(view.toJSON());
+      expect(json.indexOf('offline')).toBeLessThan(json.indexOf('Body'));
+    } finally {
+      await act(async () => { onlineManager.setOnline(true); });
+    }
+    expect(view.queryByText(/You’re offline/)).toBeNull();
+    expect(view.getByText('Body')).toBeTruthy();
   });
 
   it('TextField moves the focus ring to its wrapper', async () => {

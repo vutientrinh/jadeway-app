@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { onlineManager } from '@tanstack/react-query';
 import { ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { Illustration, type IllustrationName } from './illustration';
 export { Icon, type IconName } from './icon';
 export { OtpInput, type OtpInputHandle } from './otp';
 export { BottomBar, CatalogImage } from './surfaces';
-export { BrandGradient, BrandMark, Wordmark } from './brand';
+export { BrandBar, BrandGradient, BrandMark, Wordmark } from './brand';
 export { CampaignStrip } from './campaign-strip';
 export { Illustration, illustrationNames, type IllustrationName } from './illustration';
 export { useTokens } from '@/theme/theme';
@@ -37,15 +38,23 @@ export function AppText({ variant = 'body', tone = 'default', style, ...props }:
 // Layout
 
 /**
- * Safe-area page. `edges` defaults to all four; with a `BottomBar` inside, pass `['top', 'left', 'right']` (or keep the
+ * Safe-area page. `topBar` (a `BrandBar`) renders above the offline banner and paints the top inset itself. `edges` defaults to all four; with a `BottomBar` inside, pass `['top', 'left', 'right']` (or keep the
  * bar as a sibling of `Screen`) so the bottom inset is applied once.
  */
-export function Screen({ children, refreshing, onRefresh, scroll = true, style, edges }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; style?: ViewStyle; edges?: readonly Edge[] }) {
+export function Screen({ children, refreshing, onRefresh, scroll = true, style, edges, topBar }: { children: ReactNode; topBar?: ReactNode; refreshing?: boolean; onRefresh?: () => void; scroll?: boolean; style?: ViewStyle; edges?: readonly Edge[] }) {
   const tokens = useTokens();
   const content = scroll
     ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[{ padding: 16, flexGrow: 1 }, style]} refreshControl={onRefresh ? <RefreshControl refreshing={Boolean(refreshing)} onRefresh={onRefresh} tintColor={tokens.primary} colors={[tokens.primary]} /> : undefined}>{children}</ScrollView>
     : <View style={[{ flex: 1, padding: 16 }, style]}>{children}</View>;
-  return <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: tokens.background }}>{content}</SafeAreaView>;
+  const online = useOnline();
+  // With a `topBar` (BrandBar) the bar paints the top inset itself, so the `top` edge is dropped.
+  const resolvedEdges = topBar ? (edges ?? ['top', 'right', 'bottom', 'left']).filter((edge) => edge !== 'top') : edges;
+  return <SafeAreaView edges={resolvedEdges} style={{ flex: 1, backgroundColor: tokens.background }}>{topBar}<OfflineBanner visible={!online} />{content}</SafeAreaView>;
+}
+
+/** Live connectivity from React Query's `onlineManager` (NetInfo feeds it in `@/lib/query-client`). */
+export function useOnline() {
+  return useSyncExternalStore(onlineManager.subscribe, () => onlineManager.isOnline(), () => true);
 }
 
 /**

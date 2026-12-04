@@ -9,6 +9,8 @@ import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { useBuyAgain, useOrder, useOrderAction, useOrderCounts, useOrders } from './api';
+import { useMyReturns } from '@/features/returns/api';
+import { returnsByOrder } from '@/features/returns/logic';
 import { initialOrderTab, orderHeadline, orderProgress, orderSubtotal, primaryOrderAction, statusLabel, terminalOrderStatuses, type ProgressStep } from './logic';
 import type { OrderDetail, ShopperOrderTab } from '@web/features/commerce/types';
 
@@ -34,6 +36,8 @@ export function OrdersScreen() {
   const orders = useOrders(tab);
   const counts = useOrderCounts(tabs.map((item) => item.value));
   const buyAgain = useBuyAgain();
+  const returns = useMyReturns();
+  const returnByOrder = useMemo(() => returnsByOrder(returns.data?.content), [returns.data]);
   const rows = useMemo(() => orders.data?.pages.flatMap((page) => page.content) ?? [], [orders.data]);
   const unauthorized = orders.error instanceof ApiError && orders.error.status === 401;
 
@@ -55,6 +59,7 @@ export function OrdersScreen() {
       renderItem={({ item }) => {
         const action = primaryOrderAction(item);
         const first = item.itemsPreview[0];
+        const itemReturn = returnByOrder.get(item.id);
         return <View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Order ${item.orderNumber} from ${item.seller.name}`} onPress={() => router.push(`/orders/${item.id}`)} style={({ pressed }) => ({ paddingHorizontal: 16, paddingTop: 16, paddingBottom: action ? 8 : 16, gap: 10, backgroundColor: pressed ? colors.muted : 'transparent' })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -75,6 +80,7 @@ export function OrdersScreen() {
               <Money amount={item.total} />
             </View>
           </Pressable>
+          {itemReturn && selected === 'RETURNS' ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, alignItems: 'flex-end' }}><Button title="View return" variant="secondary" onPress={() => router.push({ pathname: '/returns/[id]', params: { id: itemReturn.id } })} /></View> : null}
           {action ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, alignItems: 'flex-end' }}><Button
             title={actionLabels[action]}
             variant={action === 'PAY' || action === 'CONFIRM_RECEIVED' ? 'primary' : 'secondary'}
@@ -154,6 +160,7 @@ export function OrderDetailScreen() {
   const colors = useTokens();
   const query = useOrder(id);
   const action = useOrderAction();
+  const orderReturn = returnsByOrder(useMyReturns().data?.content).get(id);
   const [sheet, setSheet] = useState<'confirm' | 'cancel' | null>(null);
   const [reason, setReason] = useState('');
   const [copied, setCopied] = useState(false);
@@ -255,9 +262,10 @@ export function OrderDetailScreen() {
           </View>)}
         </Section> : null}
 
+        {orderReturn ? <Button title={`View return ${orderReturn.returnNumber}`} variant="secondary" onPress={() => router.push({ pathname: '/returns/[id]', params: { id: orderReturn.id } })} /> : null}
         {order.actions.includes('CANCEL') || order.actions.includes('RETURN') ? <View style={{ gap: 12 }}>
           {order.actions.includes('CANCEL') ? <Button title="Cancel order" variant="secondary" onPress={() => openSheet('cancel')} /> : null}
-          {order.actions.includes('RETURN') ? <Text style={[type.small, { color: colors.mutedForeground }]}>Returns open here once the return service is live.</Text> : null}
+          {order.actions.includes('RETURN') ? <Button title="Return items" variant="secondary" onPress={() => router.push({ pathname: '/returns/new', params: { order: order.id } })} /> : null}
         </View> : null}
       </View> : null}
     </ScrollView>
