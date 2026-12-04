@@ -12,13 +12,14 @@ import { ApiError, apiRequest, jsonBody } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { brand } from '@/config/brand';
 import { formatDateTime } from '@/lib/dates';
-import { AppHeader, BottomSheet, Button, Card, Divider, EmptyState, ErrorState, Icon, IconButton, IconTile, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, ErrorState, Icon, IconTile, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 import type { Recipient, Transaction } from '@web/features/banking/types';
 import { activeFilterCount, filterTransactions, formatDayTime, formatTime, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, remainingMonthlyLimit, transactionIcon, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useSimulateTopUp, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
 import { PaymentSuccess } from './PaymentSuccess';
+import { WalletStrip } from './wallet-strip';
 
 
 const mono = { fontFamily: fontFamily.mono } as const;
@@ -100,9 +101,8 @@ export function WalletHomeScreen() {
   const toggleHidden = () => { const next = !hidden; setHidden(next); void setItemAsync('wallet-balance-hidden', String(next)).catch(() => undefined); void Haptics.selectionAsync().catch(() => undefined); };
   const info = wallet.data;
   const groups = useMemo(() => groupTransactionsByDay(recent.data?.content ?? []), [recent.data]);
-  const bell = <IconButton icon="Bell" accessibilityLabel="Notifications" onPress={() => router.push('/notifications')} />;
-  return <Screen refreshing={wallet.isRefetching || recent.isRefetching} onRefresh={refresh}>
-    <AppHeader large title="Wallet" right={bell} />
+  return <Screen topBar={<BrandBar />} refreshing={wallet.isRefetching || recent.isRefetching} onRefresh={refresh}>
+    <AppHeader large title="Wallet" />
     {wallet.isLoading ? <View style={{ gap: 16, paddingTop: 24 }}><Skeleton width="45%" height={16} /><Skeleton width="80%" height={40} /><Skeleton height={8} /><Skeleton height={72} /><Skeleton height={64} /><Skeleton height={64} /></View> : null}
     {wallet.isError ? isUnauthorized(wallet.error)
       ? <EmptyState title="Sign in to open your wallet" description="Your balance and transfers are private to your account." action={<Button title="Sign in" onPress={() => router.push('/(auth)/login')} />} />
@@ -270,6 +270,7 @@ export function SendScreen() {
   return <Screen><AppHeader title="Send money" onBack={back} />
     <View style={{ gap: 16, paddingTop: 16 }}>
       {step === 'recipient' ? <>
+        <WalletStrip />
         {seededId ? <Text style={{ color: colors.mutedForeground, ...type.small }}>QR scanned. Enter the recipient&apos;s phone number to confirm who you are paying.</Text> : null}
         <TextField label="Phone number" value={phone} onChangeText={(value) => { setPhone(value); setError(''); }} keyboardType="phone-pad" placeholder="09…" returnKeyType="search" onSubmitEditing={() => { if (phone.trim()) void findRecipient(); }} />
         <Alert message={error} />
@@ -399,6 +400,7 @@ export function TopUpScreen() {
       </> : null}
 
       {!scannedReference && !id ? <>
+        <WalletStrip />
         <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
           <Text style={{ color: colors.mutedForeground, ...type.small }}>Top-up amount</Text>
           <Money amount={amount || '0'} size="display" tone={amount ? 'default' : 'muted'} />
