@@ -8,7 +8,7 @@ import { isDemoBackend } from '@/lib/api';
 import { formatBadgeCount } from '@/lib/badge';
 import { useUnreadNotificationCount } from '@/lib/notifications';
 import { useAuth } from '@/lib/session';
-import { useTokens } from '@/theme/theme';
+import { useThemePreference, useTokens } from '@/theme/theme';
 import { fontFamily, touchTarget, type, withAlpha } from '@/theme/tokens';
 import { IconButton, PressableScale } from './index';
 
@@ -64,11 +64,12 @@ function NotificationBell() {
   const router = useRouter();
   const tokens = useTokens();
   const badge = formatBadgeCount(useUnreadNotificationCount());
-  return <IconButton icon="Bell" accessibilityLabel="Notifications" color={tokens.primaryForeground} badge={badge} onPress={() => router.push('/notifications')} />;
+  return <IconButton icon="Bell" accessibilityLabel="Notifications" color={tokens.onBrand} badge={badge} onPress={() => router.push('/notifications')} />;
 }
 
 /**
- * Solid teal brand bar for tab roots (Home, Wallet, Cart, Me): 44 pt + the top safe-area inset painted in `primary`.
+ * Brand bar for tab roots (Home, Wallet, Cart, Me): 44 pt + the top safe-area inset painted in `brandBar` (solid teal in
+ * light; a raised dark surface with a hairline in dark, so it does not glare).
  * Left: mark + name (+ "Demo" pill on the mock server), tap goes Home. Right: the bell (signed-in only) unless `right` is given.
  * Use it as `<Screen topBar={<BrandBar />}>`; never on pushed screens.
  */
@@ -77,15 +78,17 @@ export function BrandBar({ onHome, right }: { onHome?: () => void; right?: React
   const tokens = useTokens();
   const auth = useAuth();
   const insets = useSafeAreaInsets();
+  const { colorScheme } = useThemePreference();
+  const dark = colorScheme === 'dark';
   const demo = isDemoBackend();
-  return <View style={{ backgroundColor: tokens.primary, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}>
+  return <View style={{ backgroundColor: tokens.brandBar, paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right, borderBottomWidth: dark ? StyleSheet.hairlineWidth : 0, borderBottomColor: tokens.border }}>
     <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 16, paddingRight: 4 }}>
       <PressableScale scaleTo={0.97} accessibilityRole="button" accessibilityLabel={`${brand.name}, go to Home`} onPress={onHome ?? (() => router.navigate('/'))}
         style={{ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 8 }}>
-        <BrandMark size={24} tone="onPrimary" />
-        <Text style={{ color: tokens.primaryForeground, fontFamily: fontFamily.display, fontSize: 17, letterSpacing: -0.34 }}>{brand.name}</Text>
-        {demo ? <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: withAlpha(tokens.primaryForeground, 0.2) }}>
-          <Text style={[type.caption, { color: tokens.primaryForeground }]}>Demo</Text>
+        <BrandMark size={24} tone={dark ? 'default' : 'onPrimary'} />
+        <Text style={{ color: tokens.onBrand, fontFamily: fontFamily.display, fontSize: 17, letterSpacing: -0.34 }}>{brand.name}</Text>
+        {demo ? <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, backgroundColor: withAlpha(tokens.onBrand, 0.2) }}>
+          <Text style={[type.caption, { color: tokens.onBrand }]}>Demo</Text>
         </View> : null}
       </PressableScale>
       {right ?? (auth.authenticated ? <NotificationBell /> : null)}

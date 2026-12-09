@@ -32,22 +32,23 @@ function Art({ uri, color }: { uri: string; color: string }) {
 function CampaignCard({ campaign, width, onPress }: { campaign: Campaign; width: number; onPress: () => void }) {
   const tokens = useTokens();
   const neutral = campaign.tone === 'neutral';
-  const text = neutral ? tokens.foreground : tokens.primaryForeground;
-  const accent = campaign.tone === 'deal' ? tokens.deal : tokens.primary;
+  // Text on the card, and the CTA pill's fill/label: brand = gradient (deep teal in dark), deal = `dealSurface`, neutral = card.
+  const text = neutral ? tokens.foreground : campaign.tone === 'deal' ? tokens.onDeal : tokens.onBrand;
+  const ctaLabel = campaign.tone === 'deal' ? tokens.dealSurface : tokens.brandGradient[0];
   const content = <View style={{ flex: 1, minHeight: HEIGHT, padding: 16, justifyContent: 'space-between', gap: 12 }}>
-    <Art uri={campaign.image} color={neutral ? tokens.primary : tokens.primaryForeground} />
+    <Art uri={campaign.image} color={neutral ? tokens.primary : text} />
     <View style={{ gap: 4, marginRight: 112 }}>
       <Text style={[type.h3, { color: text }]}>{campaign.title}</Text>
       <Text style={[type.small, { color: neutral ? tokens.mutedForeground : text }]}>{campaign.subtitle}</Text>
     </View>
-    <View style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: neutral ? tokens.primary : tokens.primaryForeground }}>
-      <Text style={[type.small, { color: neutral ? tokens.primaryForeground : accent, fontFamily: fontFamily.title }]}>{campaign.ctaLabel}</Text>
+    <View style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: neutral ? tokens.primary : text }}>
+      <Text style={[type.small, { color: neutral ? tokens.primaryForeground : ctaLabel, fontFamily: fontFamily.title }]}>{campaign.ctaLabel}</Text>
     </View>
   </View>;
   const box = { flex: 1, borderRadius: radius.lg, overflow: 'hidden' } as const;
   return <PressableScale scaleTo={0.98} accessibilityRole="link" accessibilityLabel={`${campaign.title}. ${campaign.subtitle} ${campaign.ctaLabel}`} onPress={onPress} containerStyle={{ width }} style={{ flex: 1 }}>
     {campaign.tone === 'brand' ? <BrandGradient style={box}>{content}</BrandGradient>
-      : <View style={[box, neutral ? { backgroundColor: tokens.card, borderWidth: StyleSheet.hairlineWidth, borderColor: tokens.border } : { backgroundColor: tokens.deal }]}>{content}</View>}
+      : <View style={[box, neutral ? { backgroundColor: tokens.card, borderWidth: StyleSheet.hairlineWidth, borderColor: tokens.border } : { backgroundColor: tokens.dealSurface }]}>{content}</View>}
   </PressableScale>;
 }
 
