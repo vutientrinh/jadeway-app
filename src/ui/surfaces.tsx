@@ -32,11 +32,14 @@ export interface BottomBarAction { title: string; onPress: () => void; disabled?
  * "Buy now"). Card surface, hairline top border, bottom padding = max(safe-area inset, 12).
  * Absolutely positioned: give the scroll content `paddingBottom` = the height reported by `onHeight`.
  */
-export function BottomBar({ amount, currency = 'VND', label = 'Total', caption, action, secondaryAction, children, onHeight }: {
+export function BottomBar({ amount, currency = 'VND', label = 'Total', caption, action, secondaryAction, children, onHeight, safeArea = true }: {
   amount?: string; currency?: string; label?: string; caption?: string; action: BottomBarAction; secondaryAction?: BottomBarAction; children?: ReactNode; onHeight?: (height: number) => void;
+  /** Pad for the home-indicator inset (default). Pass `false` on tab screens: the tab bar already clears it, so the bar would sit too high. */
+  safeArea?: boolean;
 }) {
   const tokens = useTokens();
-  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const inset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const bottomInset = safeArea ? inset : 0;
   const summary = children ?? (amount !== undefined ? <View style={{ flex: 1, gap: 2 }}>
     <Text style={[type.caption, { color: tokens.mutedForeground }]}>{label}</Text>
     <Money amount={amount} currency={currency} size="h3" />

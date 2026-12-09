@@ -1,21 +1,24 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { onlineManager } from '@tanstack/react-query';
-import { Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useThemePreference, useTokens } from '@/theme/theme';
-import { elevation, fontFamily, motion, radius, touchTarget, type, withAlpha, type ThemeTokens, type TypeToken } from '@/theme/tokens';
+import { elevation, fontFamily, motion, radius, spring, touchTarget, type, withAlpha, type ThemeTokens, type TypeToken } from '@/theme/tokens';
 import { formatMoneyParts, MINUS, MONEY_GAP } from '@/lib/money';
 import { useReducedMotion } from '@/lib/motion';
 import { Button, IconButton, MenuItem, MenuPanel, MenuDivider, PressableScale } from './controls';
 import { Icon, type IconName } from './icon';
 import { Illustration, type IllustrationName } from './illustration';
+import { exitEasing, standardEasing, useCountUp } from './motion';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 export { Icon, type IconName } from './icon';
 export { OtpInput, type OtpInputHandle } from './otp';
 export { BottomBar, CatalogImage } from './surfaces';
 export { BrandBar, BrandGradient, BrandMark, Wordmark } from './brand';
 export { CampaignStrip } from './campaign-strip';
+export { Bump, Entering, exitEasing, standardEasing, useCountUp } from './motion';
 export { Illustration, illustrationNames, type IllustrationName } from './illustration';
 export { useTokens } from '@/theme/theme';
 export { Button, Checkbox, FieldFrame, IconButton, MenuDivider, MenuItem, MenuPanel, PressableScale, Radio, SegmentedControl, SegmentedTabs, SelectField, Switch, Textarea, TextField, variantStyle, type ButtonVariant } from './controls';
@@ -123,12 +126,31 @@ function readableAmount(negative: boolean, number: string, currency: string) {
  * - `tone`: `deal` for sale prices (shopping only), `muted` for secondary amounts. `strike` for the struck price.
  * - `style` styles the number (e.g. `color` on a primary surface); the mark follows its size and colour.
  */
-export function Money({ amount, currency = 'VND', size = 'body', direction, tone, strike = false, style, numberOfLines = 1, accessibilityLabel }: {
+export function Money(props: MoneyProps) {
+  const { countUp, ...rest } = props;
+  return countUp ? <CountUpMoney {...rest} countUp={countUp} /> : <MoneyView {...rest} />;
+}
+
+type MoneyProps = {
   amount: string; currency?: string; size?: TypeToken; direction?: 'in' | 'out'; tone?: MoneyTone; strike?: boolean;
   style?: StyleProp<TextStyle>; numberOfLines?: number; accessibilityLabel?: string;
+  /** Animate changes of `amount` (balance, totals): counts to the new value in 320 ms; the final value at once with reduce motion. `'first'` also counts up on mount. */
+  countUp?: boolean | 'first';
   /** @deprecated ignored: amounts always use the ledger format (`1.250.000 ₫`). */
   locale?: string;
-}) {
+};
+
+function CountUpMoney({ amount, countUp, accessibilityLabel, ...rest }: MoneyProps) {
+  const shown = useCountUp(amount, { animateFirst: countUp === 'first' });
+  // The spoken label always names the final amount, never an intermediate frame.
+  return <MoneyView {...rest} amount={shown} accessibilityLabel={accessibilityLabel ?? (shown === amount ? undefined : spokenAmount(amount, rest.currency, rest.direction))} />;
+}
+
+function spokenAmount(amount: string, currency = 'VND', direction?: 'in' | 'out') {
+  try { const parts = formatMoneyParts(amount, currency); return readableAmount(parts.negative || (direction === 'out' && !parts.zero), parts.number, currency); } catch { return undefined; }
+}
+
+function MoneyView({ amount, currency = 'VND', size = 'body', direction, tone, strike = false, style, numberOfLines = 1, accessibilityLabel }: Omit<MoneyProps, 'countUp'>) {
   const tokens = useTokens();
   const parts = useMemo(() => { try { return formatMoneyParts(amount, currency); } catch { return null; } }, [amount, currency]);
   const flat = StyleSheet.flatten(style) ?? {};
@@ -223,38 +245,50 @@ export function IconTile({ icon, tone = 'primary', size = 40 }: { icon: IconName
 /** Alias used by TASK-026 wording. */
 export const ListRow = ListItem;
 
-/** One shared pulse clock, so every skeleton on screen breathes in sync (900 ms each way). */
-const skeletonPulse = new Animated.Value(1);
+/** One shared shimmer clock, so every skeleton on screen sweeps in sync (1.4 s per pass, looping). */
+const skeletonSweep = new Animated.Value(0);
 let skeletonLoop: Animated.CompositeAnimation | null = null;
 let skeletonUsers = 0;
-function useSkeletonPulse(enabled: boolean) {
+function useSkeletonSweep(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return undefined;
     skeletonUsers += 1;
     if (!skeletonLoop) {
-      const step = (toValue: number) => Animated.timing(skeletonPulse, { toValue, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: Platform.OS !== 'web' });
-      skeletonLoop = Animated.loop(Animated.sequence([step(0.5), step(1)]));
+      skeletonSweep.setValue(0);
+      skeletonLoop = Animated.loop(Animated.timing(skeletonSweep, { toValue: 1, duration: 1400, easing: standardEasing, useNativeDriver: Platform.OS !== 'web' }));
       skeletonLoop.start();
     }
     return () => {
       skeletonUsers -= 1;
-      if (skeletonUsers === 0 && skeletonLoop) { skeletonLoop.stop(); skeletonLoop = null; skeletonPulse.setValue(1); }
+      if (skeletonUsers === 0 && skeletonLoop) { skeletonLoop.stop(); skeletonLoop = null; skeletonSweep.setValue(0); }
     };
   }, [enabled]);
 }
 
-/** Loading placeholder on `muted`. Pulses gently (static when reduce motion is on). */
 /**
- * Loading placeholder. Fixed: `width` + `height`. Proportional: `aspectRatio` (e.g. `1` for a product image square)
+ * Loading placeholder on `muted` with a soft highlight that sweeps across (static with reduce motion).
+ * Fixed: `width` + `height`. Proportional: `aspectRatio` (e.g. `1` for a product image square)
  * sizes it from `width` and ignores `height` — this is the way to get a real square on web (do not pass
  * `height: undefined` through `style`; RN web keeps the old height). `radius` defaults to `sm`; use `lg` for images.
  */
 export function Skeleton({ width = '100%', height = 18, aspectRatio, rounded = 'sm', style }: { width?: number | `${number}%`; height?: number; aspectRatio?: number; rounded?: keyof typeof radius; style?: StyleProp<ViewStyle> }) {
   const tokens = useTokens();
   const reducedMotion = useReducedMotion();
-  useSkeletonPulse(!reducedMotion);
+  useSkeletonSweep(!reducedMotion);
+  const [boxWidth, setBoxWidth] = useState(0);
   const box: ViewStyle = aspectRatio ? { width, aspectRatio } : { width, height };
-  return <Animated.View accessibilityLabel="Loading" style={[box, { backgroundColor: tokens.muted, borderRadius: radius[rounded], opacity: reducedMotion ? 1 : skeletonPulse }, style]} />;
+  const band = Math.max(80, boxWidth * 0.6);
+  const translateX = skeletonSweep.interpolate({ inputRange: [0, 1], outputRange: [-band, boxWidth] });
+  return <View accessibilityLabel="Loading" onLayout={(event) => setBoxWidth(event.nativeEvent.layout.width)} style={[box, { backgroundColor: tokens.muted, borderRadius: radius[rounded], overflow: 'hidden' }, style]}>
+    {reducedMotion || !boxWidth ? null : <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: band, transform: [{ translateX }] }}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs><LinearGradient id="skeleton-sweep" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={tokens.card} stopOpacity={0} /><Stop offset="0.5" stopColor={tokens.card} stopOpacity={0.55} /><Stop offset="1" stopColor={tokens.card} stopOpacity={0} />
+        </LinearGradient></Defs>
+        <Rect width="100%" height="100%" fill="url(#skeleton-sweep)" />
+      </Svg>
+    </Animated.View>}
+  </View>;
 }
 
 /** Icons that already say which scene fits, so existing `<EmptyState icon=…>` callers get art without changes. */
@@ -296,27 +330,51 @@ export function ErrorState({ message = 'Unable to load data', retry, illustratio
 // ---------------------------------------------------------------------------------------------------------------
 // Overlays
 
-/** Elevation 2, radius lg on top, surfaceRaised. Slides in (300 ms) or cross-fades when reduce motion is on. */
+/**
+ * Elevation 2, radius lg on top, surfaceRaised. The panel springs up from the bottom while the scrim fades in
+ * (320 ms); closing slides it down in 200 ms. With reduce motion both are a 120 ms cross-fade.
+ */
 export function BottomSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const tokens = useTokens();
   const { colorScheme } = useThemePreference();
   const reducedMotion = useReducedMotion();
-  return <Modal transparent animationType={reducedMotion ? 'fade' : 'slide'} visible={visible} onRequestClose={onClose}>
-    <Pressable accessibilityLabel="Close sheet" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: tokens.scrim }}>
-      <Pressable onPress={(event) => event.stopPropagation()} style={[{ padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16, backgroundColor: tokens.surfaceRaised, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: colorScheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: tokens.border }, elevation(2, colorScheme)]}>
-        <View style={{ width: 36, height: 4, borderRadius: radius.full, backgroundColor: tokens.border, alignSelf: 'center', marginBottom: 4 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text accessibilityRole="header" style={[type.h3, { color: tokens.foreground, flex: 1 }]}>{title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => ({ width: touchTarget, height: touchTarget, marginRight: -12, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? tokens.muted : 'transparent' })}><Icon name="X" size={22} color={tokens.mutedForeground} /></Pressable>
-        </View>
-        {children}
+  const [mounted, setMounted] = useState(visible);
+  const [height, setHeight] = useState(0);
+  const [progress] = useState(() => new Animated.Value(0));
+  if (visible && !mounted) setMounted(true);
+  useEffect(() => {
+    const native = Platform.OS !== 'web';
+    if (visible) {
+      if (reducedMotion) Animated.timing(progress, { toValue: 1, duration: motion.fast, useNativeDriver: native }).start();
+      else Animated.spring(progress, { toValue: 1, damping: spring.damping, stiffness: spring.stiffness, mass: spring.mass, useNativeDriver: native }).start();
+      return undefined;
+    }
+    Animated.timing(progress, { toValue: 0, duration: reducedMotion ? motion.fast : motion.base, easing: exitEasing, useNativeDriver: native }).start(({ finished }) => { if (finished) setMounted(false); });
+    return undefined;
+  }, [visible, reducedMotion, progress]);
+  const translateY = reducedMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [height || 400, 0] });
+  const opacity = progress.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' });
+  return <Modal transparent animationType="none" visible={mounted} onRequestClose={onClose}>
+    <Animated.View style={{ flex: 1, opacity: reducedMotion ? opacity : 1 }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: tokens.scrim, opacity }} />
+      <Pressable accessibilityLabel="Close sheet" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Animated.View style={{ transform: [{ translateY }] }} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={[{ padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16, backgroundColor: tokens.surfaceRaised, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: colorScheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: tokens.border }, elevation(2, colorScheme)]}>
+            <View style={{ width: 36, height: 4, borderRadius: radius.full, backgroundColor: tokens.border, alignSelf: 'center', marginBottom: 4 }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text accessibilityRole="header" style={[type.h3, { color: tokens.foreground, flex: 1 }]}>{title}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => ({ width: touchTarget, height: touchTarget, marginRight: -12, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? tokens.muted : 'transparent' })}><Icon name="X" size={22} color={tokens.mutedForeground} /></Pressable>
+            </View>
+            {children}
+          </Pressable>
+        </Animated.View>
       </Pressable>
-    </Pressable>
+    </Animated.View>
   </Modal>;
 }
 
 /**
- * Inverted snackbar at the bottom. Slides up 8 pt + fades in (180 ms; fade only with reduce motion).
+ * Inverted snackbar at the bottom. Slides up 8 pt + fades in (200 ms; fade only, 120 ms, with reduce motion), fades out in 120 ms.
  * `icon` (e.g. `CircleCheck`) leads the message. The caller owns `visible` and the auto-dismiss timer.
  */
 export function Toast({ visible, message, actionLabel, onAction, onDismiss, icon }: { visible: boolean; message: string; actionLabel?: string; onAction?: () => void; onDismiss?: () => void; icon?: IconName }) {
@@ -324,11 +382,18 @@ export function Toast({ visible, message, actionLabel, onAction, onDismiss, icon
   const { colorScheme } = useThemePreference();
   const reducedMotion = useReducedMotion();
   const [progress] = useState(() => new Animated.Value(0));
+  const [mounted, setMounted] = useState(visible);
+  if (visible && !mounted) setMounted(true);
   useEffect(() => {
-    if (!visible) { progress.setValue(0); return; }
-    Animated.timing(progress, { toValue: 1, duration: motion.enter, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
-  }, [visible, progress]);
-  if (!visible) return null;
+    const native = Platform.OS !== 'web';
+    if (visible) {
+      Animated.timing(progress, { toValue: 1, duration: reducedMotion ? motion.fast : motion.base, easing: standardEasing, useNativeDriver: native }).start();
+      return undefined;
+    }
+    Animated.timing(progress, { toValue: 0, duration: motion.fast, easing: exitEasing, useNativeDriver: native }).start(({ finished }) => { if (finished) setMounted(false); });
+    return undefined;
+  }, [visible, reducedMotion, progress]);
+  if (!mounted) return null;
   const translateY = reducedMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
   return <Animated.View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[{ position: 'absolute', left: 16, right: 16, bottom: 20, minHeight: 52, borderRadius: radius.md, paddingLeft: 16, paddingRight: actionLabel ? 4 : 16, paddingVertical: 4, backgroundColor: tokens.foreground, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, opacity: progress, transform: [{ translateY }] }, elevation(1, colorScheme)]}>
     {icon ? <Icon name={icon} size={20} color={tokens.background} /> : null}

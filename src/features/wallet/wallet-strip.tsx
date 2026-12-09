@@ -18,7 +18,7 @@ export function WalletStrip() {
   if (wallet.isError || !info) return null;
   const cell = (label: string, amount: string, align: 'flex-start' | 'flex-end') => <View style={{ flexShrink: 1, alignItems: align }}>
     <Text style={{ color: colors.mutedForeground, ...type.small }}>{label}</Text>
-    {hidden ? <Text accessibilityLabel={`${label} hidden`} style={{ color: colors.foreground, ...type.h3 }}>••••••</Text> : <Money amount={amount} currency={info.currency} size="h3" />}
+    {hidden ? <Text accessibilityLabel={`${label} hidden`} style={{ color: colors.foreground, ...type.h3 }}>••••••</Text> : <Money amount={amount} currency={info.currency} size="h3" countUp />}
   </View>;
   return <View style={box}>
     {cell('Available', info.availableBalance, 'flex-start')}

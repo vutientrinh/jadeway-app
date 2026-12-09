@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import BigJs from 'big.js';
-import { AppText, BottomBar, BottomSheet, Button, Card, CatalogImage, Icon, Money, PressableScale, Radio, Skeleton, useTokens } from '@/ui';
+import { AppText, BottomBar, BottomSheet, Button, Card, CatalogImage, Entering, Icon, Money, PressableScale, Radio, Skeleton, useTokens } from '@/ui';
 import { radius, touchTarget, type } from '@/theme/tokens';
 import type { ProductSummary, Variant } from '@web/features/commerce/types';
 
@@ -81,19 +81,24 @@ export function ProductCard({ product, compact = false, style }: { product: Prod
 
 export function ProductGrid({ products, compact = false }: { products: ProductSummary[]; compact?: boolean }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 24 }}>
-    {products.map((product) => <ProductCard key={product.id} product={product} compact={compact} />)}
+    {products.map((product, index) => <Entering key={product.id} index={index} style={{ width: compact ? 148 : '48%' }}><ProductCard product={product} compact={compact} style={{ width: '100%' }} /></Entering>)}
   </View>;
 }
 
 /** Horizontal product rail that bleeds to the screen edges (cards scroll under the gutter, not clipped at it). */
 export function ProductRail({ products }: { products: ProductSummary[] }) {
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingVertical: 4 }}>
-    {products.map((product) => <ProductCard key={product.id} product={product} compact />)}
+    {products.map((product, index) => <Entering key={product.id} index={index}><ProductCard product={product} compact /></Entering>)}
   </ScrollView>;
 }
 
-/** Full-bleed product row for narrow panes (categories) — a list, not a grid of tiny cards. */
-export function ProductRow({ product, divider = true }: { product: ProductSummary; divider?: boolean }) {
+/** Full-bleed product row for narrow panes (categories) — a list, not a grid of tiny cards. `index` staggers its first appearance. */
+export function ProductRow({ product, divider = true, index }: { product: ProductSummary; divider?: boolean; index?: number }) {
+  const row = <ProductRowBody product={product} divider={divider} />;
+  return index === undefined ? row : <Entering index={index}>{row}</Entering>;
+}
+
+function ProductRowBody({ product, divider }: { product: ProductSummary; divider: boolean }) {
   const tokens = useTokens();
   const percent = discountPercent(product.price, product.compareAtPrice);
   return <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Open ${product.name}`} onPress={() => router.push(`/product/${encodeURIComponent(product.slug)}`)}

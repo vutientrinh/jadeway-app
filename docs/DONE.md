@@ -15,6 +15,7 @@
 | Top bar (TASK-044) | `BrandBar` in the UI kit, `Screen` top bar, used on the Me tab; wallet strip on the Wallet screen |
 | Returns (TASK-040) | Return request and return detail screens (M-21) |
 | Controls v3 (TASK-050..053) | Same control tokens as web, radius 6/10/16/full; shared Button, fields with soft focus glow, sliding SegmentedControl, Checkbox/Radio/Switch, menus and picker sheet; `/dev/controls` preview (dev only); auth, Me, shopping, wallet, orders and returns screens moved onto them |
+| Motion (TASK-030) | Motion tokens, `Entering` stagger, `Money countUp`, `Bump`, shimmer skeleton, spring sheet, toast exit, tab fade; applied to product grids, order success, wallet balance, statement, top-up success; `BottomBar safeArea` |
 
 Money is a decimal string (big.js). Payment, checkout and transfer requests send an `Idempotency-Key`.
 Tests: 151 green (24 suites), `tsc` and lint clean, run 2026-12-09.

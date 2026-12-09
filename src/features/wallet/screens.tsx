@@ -12,9 +12,9 @@ import { ApiError, apiRequest, jsonBody } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { brand } from '@/config/brand';
 import { formatDateTime } from '@/lib/dates';
-import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, Entering, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
-import { fontFamily, glow, radius, type, withAlpha } from '@/theme/tokens';
+import { fontFamily, glow, motion, radius, type, withAlpha } from '@/theme/tokens';
 import type { Recipient, Transaction } from '@web/features/banking/types';
 import { activeFilterCount, filterTransactions, formatDayTime, formatTime, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, remainingMonthlyLimit, transactionIcon, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useSimulateTopUp, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
@@ -103,7 +103,8 @@ export function WalletHomeScreen() {
   const [hidden, setHidden] = useState(false);
   useEffect(() => { void getItemAsync('wallet-balance-hidden').then((value) => setHidden(value === 'true')).catch(() => undefined); }, []);
   const refresh = () => { void Promise.all([wallet.refetch(), recent.refetch()]); };
-  const toggleHidden = () => { const next = !hidden; setHidden(next); void setItemAsync('wallet-balance-hidden', String(next)).catch(() => undefined); void Haptics.selectionAsync().catch(() => undefined); };
+  const [balanceToggled, setBalanceToggled] = useState(false);
+  const toggleHidden = () => { const next = !hidden; setHidden(next); setBalanceToggled(true); void setItemAsync('wallet-balance-hidden', String(next)).catch(() => undefined); void Haptics.selectionAsync().catch(() => undefined); };
   const info = wallet.data;
   const groups = useMemo(() => groupTransactionsByDay(recent.data?.content ?? []), [recent.data]);
   return <Screen topBar={<BrandBar />} refreshing={wallet.isRefetching || recent.isRefetching} onRefresh={refresh}>
@@ -119,8 +120,8 @@ export function WalletHomeScreen() {
           <IconButton icon={hidden ? 'EyeOff' : 'Eye'} accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'} color={colors.mutedForeground} onPress={toggleHidden} style={{ marginRight: -12 }} />
         </View>
         {hidden
-          ? <Text accessibilityLabel="Balance hidden" style={{ color: colors.foreground, ...type.display }}>••••••</Text>
-          : <Money amount={info.availableBalance} currency={info.currency} size="display" />}
+          ? <Entering key="hidden" distance={0} duration={motion.fast}><Text accessibilityLabel="Balance hidden" style={{ color: colors.foreground, ...type.display }}>••••••</Text></Entering>
+          : <Entering key="shown" distance={0} duration={motion.fast} enabled={balanceToggled}><Money amount={info.availableBalance} currency={info.currency} size="display" countUp /></Entering>}
         {!hidden && new BigJs(info.heldAmount).gt(0) ? <Text style={{ color: colors.mutedForeground, ...type.small }}>On hold <Money amount={info.heldAmount} size="small" tone="muted" /></Text> : null}
         {info.status === 'FROZEN' ? <View style={{ marginTop: 8 }}><StatusBadge status={info.status} label="Wallet frozen" /></View> : null}
       </View>
@@ -145,7 +146,7 @@ export function WalletHomeScreen() {
       {recent.data && !recent.data.content.length ? <EmptyState icon="ReceiptText" title="No activity yet" description="Top up or receive money and it shows here." action={<Button title="Top up" onPress={() => router.push('/wallet/top-up')} />} /> : null}
       {groups.map(([day, items]) => <View key={day}>
         <Text style={{ color: colors.mutedForeground, ...type.caption, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 }}>{day}</Text>
-        {items.map((tx, index) => <View key={tx.id}>{index ? <Divider inset={68} /> : null}<TransactionRow transaction={tx} onPress={() => router.push(`/wallet/transaction/${tx.id}`)} /></View>)}
+        {items.map((tx, index) => <Entering key={tx.id} index={index}>{index ? <Divider inset={68} /> : null}<TransactionRow transaction={tx} onPress={() => router.push(`/wallet/transaction/${tx.id}`)} /></Entering>)}
       </View>)}
     </Bleed> : null}
   </Screen>;
@@ -262,7 +263,7 @@ export function SendScreen() {
 
   if (step === 'success') return <Screen>
     <PaymentSuccess title="Money sent" illustration="success-transfer"
-      amount={<Money amount={amount} size="display" />}
+      amount={<Money amount={amount} size="display" countUp="first" />}
       details={<><Text style={{ color: colors.foreground, ...type.body }}>to {recipient?.maskedName}</Text><Text selectable style={{ color: colors.mutedForeground, ...type.small, ...mono }}>{receiptId}</Text></>}
       actions={<><Button title="Done" onPress={() => router.replace('/(tabs)/wallet')} /><Button title="View receipt" variant="secondary" onPress={() => router.push(`/wallet/transaction/${receiptId}`)} /><Button title="Share receipt" variant="ghost" onPress={shareReceipt} /></>} />
   </Screen>;
@@ -377,8 +378,8 @@ export function TopUpScreen() {
   const seconds = result ? Math.max(0, Math.ceil((Date.parse(result.expiresAt) - clock) / 1000)) : 0;
 
   if (result?.status === 'COMPLETED') return <Screen>
-    <PaymentSuccess title="Top-up received"
-      amount={<Money amount={result.amount} size="display" />}
+    <PaymentSuccess title="Top-up received" illustration="success-payment"
+      amount={<Money amount={result.amount} size="display" countUp="first" />}
       details={<>{wallet.data && !wallet.isFetching ? <Text style={{ color: colors.mutedForeground, ...type.small }}>Available now <Money amount={wallet.data.availableBalance} size="small" tone="muted" /></Text> : null}<Text selectable style={{ color: colors.mutedForeground, ...type.small, ...mono }}>{result.reference}</Text></>}
       actions={<><Button title="Done" onPress={() => router.replace('/(tabs)/wallet')} /><Button title="Top up again" variant="secondary" onPress={() => router.replace('/wallet/top-up')} /></>} />
   </Screen>;
@@ -495,7 +496,7 @@ export function StatementScreen() {
         </View>;
       }}
       ItemSeparatorComponent={() => <Divider inset={68} />}
-      renderItem={({ item }) => <TransactionRow transaction={item} when="day" onPress={() => router.push(`/wallet/transaction/${item.id}`)} />}
+      renderItem={({ item, index }) => <Entering index={index}><TransactionRow transaction={item} when="day" onPress={() => router.push(`/wallet/transaction/${item.id}`)} /></Entering>}
       onRefresh={refresh}
       refreshing={query.isRefetching && !query.isFetchingNextPage}
       onEndReached={() => { if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage(); }}

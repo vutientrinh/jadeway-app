@@ -60,6 +60,21 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 | `ErrorState` | `message`, `retry`; inline by default. `illustration="error-generic"` or `"offline"` when the error is the whole screen |
 | `CampaignStrip` | `query={useCampaigns()}` (`@/lib/campaigns`); home banner strip, edge to edge inside a 16 pt screen |
 
+## Motion (TASK-030)
+
+Tokens in `@/theme/tokens`: `motion.fast 120` (press, toggles, exits) · `base 200` (menus, toasts, tab content, list items) · `slow 320` (sheets, count-ups) · `hero 700` (success moments only; 600–900 in DESIGN.md §5). `spring` for the sheet and the badge bump; `standardEasing` / `exitEasing` come from `@/ui`. Nothing else may exceed `slow`, except the skeleton loop. Reduce motion = a 120 ms cross-fade, no movement, count-ups show the final value.
+
+| API | Use it for |
+| --- | --- |
+| `Entering index enabled? distance? duration?` | A list item's first appearance: fade + 8 pt rise, `index × 30 ms` later (first 8 items). Mount only, so scrolling never replays it. `enabled={false}` = no animation (cached data). `distance={0}` = fade only |
+| `Money countUp` / `countUp="first"` | Balances and totals: counts to the new value in 320 ms (`"first"` also counts up on mount). Exact at both ends; the spoken label is always the final amount. `useCountUp(value)` for custom text |
+| `Bump trigger` | One spring scale (1.25 → 1) each time `trigger` changes; the cart tab icon uses it on add to cart |
+| `BottomSheet` | Springs up with a fading scrim (exit 200 ms); cross-fade with reduce motion |
+| `Toast` | 200 ms slide + fade in, 120 ms fade out |
+| `Skeleton` | Soft highlight sweep (one shared clock); static with reduce motion |
+| Tabs | `animation: 'fade'` (200 ms) between tab screens |
+| `BottomBar safeArea={false}` | On tab screens (Cart), where the tab bar already clears the home indicator |
+
 ## Tests
 
 `jest.setup.tsx` mocks `lucide-react-native` globally: every icon renders `<View testID="icon-<Name>" />`. Don't add a local `jest.mock('@/ui/icon')`.
