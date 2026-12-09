@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { clearAuthChallenge, getAuthChallenge, type AuthChallenge } from '@/lib/auth-flow';
 import { otpSchema, resendChallenge, verifyChallenge } from '@/lib/auth';
 import { useTokens } from '@/theme/theme';
-import { fontFamily, radius, touchTarget, type, withAlpha } from '@/theme/tokens';
+import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 import { Button, Icon, OtpInput, type OtpInputHandle } from '@/ui';
 import { AuthFooter, AuthLayout, FormAlert } from '@/ui/auth';
 
@@ -24,12 +24,10 @@ function countdown(seconds: number) {
 /** Local mock API only: shows the code the mock sent, as a chip that fills it in (never looks like typed input). */
 function DevCodeChip({ code, onFill }: { code: string; onFill: () => void }) {
   const tokens = useTokens();
-  return <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, paddingLeft: 12, borderRadius: radius.full, borderWidth: 1, borderStyle: 'dashed', borderColor: tokens.input, backgroundColor: withAlpha(tokens.warning, 0.08) }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8, paddingLeft: 12, paddingRight: 14, borderRadius: radius.full, borderWidth: 1, borderStyle: 'dashed', borderColor: tokens.controlBorderHover, backgroundColor: withAlpha(tokens.warning, 0.08) }}>
     <Icon name="FlaskConical" size={16} color={tokens.warning} />
     <Text style={[type.small, { color: tokens.mutedForeground }]}>Dev code · <Text style={{ color: tokens.foreground, fontFamily: fontFamily.money, fontVariant: ['tabular-nums'], letterSpacing: 1 }}>{code}</Text></Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Fill development code ${code.split('').join(' ')}`} onPress={onFill} style={({ pressed }) => ({ minHeight: touchTarget - 8, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius.full, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
-      <Text style={[type.small, { color: tokens.primary, fontWeight: '600' }]}>Fill</Text>
-    </Pressable>
+    <Button title="Fill" variant="link" size="sm" accessibilityLabel={`Fill development code ${code.split('').join(' ')}`} onPress={onFill} />
   </View>;
 }
 

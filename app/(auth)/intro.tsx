@@ -1,11 +1,11 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Link, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { completeIntro } from '@/lib/onboarding';
 import { useReducedMotion } from '@/lib/motion';
 import { useTokens } from '@/theme/theme';
-import { fontFamily, radius, touchTarget, type } from '@/theme/tokens';
+import { radius, type } from '@/theme/tokens';
 import { Button, Illustration, Screen, Wordmark, type IllustrationName } from '@/ui';
 
 /** The three promises of the product (DESIGN-PLAN-v2 §5.3). */
@@ -28,7 +28,7 @@ export default function IntroScreen() {
   const [index, setIndex] = useState(0);
   const lastSlide = index === slides.length - 1;
 
-  async function finish(path: '/' | '/register') {
+  async function finish(path: '/' | '/register' | '/login') {
     try { await completeIntro(); } catch { /* Keep onboarding usable if secure storage is unavailable. */ }
     router.replace(path);
   }
@@ -51,7 +51,7 @@ export default function IntroScreen() {
     <View style={{ flex: 1, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
       <View style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Wordmark />
-        {!lastSlide ? <Pressable accessibilityRole="button" accessibilityLabel="Skip introduction" onPress={() => goTo(slides.length - 1)} style={({ pressed }) => ({ minWidth: touchTarget, minHeight: touchTarget, alignItems: 'flex-end', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Text style={[type.small, { color: tokens.mutedForeground, fontFamily: fontFamily.medium }]}>Skip</Text></Pressable> : null}
+        {!lastSlide ? <View style={{ marginRight: -12 }}><Button title="Skip" variant="ghost" size="sm" accessibilityLabel="Skip introduction" onPress={() => goTo(slides.length - 1)} /></View> : null}
       </View>
 
       <View style={{ flex: 1 }} onLayout={(event) => { const { width, height } = event.nativeEvent.layout; setPage({ width, height }); }}>
@@ -73,7 +73,7 @@ export default function IntroScreen() {
         <View style={{ gap: 4 }}>
           <Button title={lastSlide ? 'Create an account' : 'Next'} onPress={() => { if (lastSlide) void finish('/register'); else goTo(index + 1); }} />
           {lastSlide
-            ? <Link href="/login" asChild onPress={() => { void completeIntro().catch(() => undefined); }}><Pressable accessibilityRole="link" style={{ minHeight: touchTarget, alignItems: 'center', justifyContent: 'center' }}><Text style={[type.body, { color: tokens.primary, fontFamily: fontFamily.title }]}>I already have an account</Text></Pressable></Link>
+            ? <Button title="I already have an account" variant="link" onPress={() => { void finish('/login'); }} />
             : <Button title="Browse as guest" variant="ghost" onPress={() => { void finish('/'); }} />}
         </View>
       </View>

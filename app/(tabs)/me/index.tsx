@@ -9,7 +9,7 @@ import { useWallet } from '@/features/wallet/api';
 import { apiRequest, logout } from '@/lib/api';
 import { formatBadgeCount } from '@/lib/badge';
 import { queryClient } from '@/lib/query-client';
-import { AppHeader, BottomSheet, BrandBar, Button, ErrorState, Icon, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, ErrorState, Icon, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, SegmentedControl, Skeleton, StatusBadge, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { setThemePreference, useThemePreference, useTokens } from '@/theme/theme';
 import { fontFamily, radius, type } from '@/theme/tokens';
@@ -92,7 +92,7 @@ export default function MeScreen() {
 
       <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={[type.caption, { color: tokens.mutedForeground }]}>Appearance</Text>
-        <SegmentedTabs selected={preference} onChange={(value) => { if (value === 'system' || value === 'light' || value === 'dark') void setThemePreference(value); }} items={[{ key: 'system', label: 'Match device' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} />
+        <SegmentedControl label="Appearance" selected={preference} onChange={(value) => { if (value === 'system' || value === 'light' || value === 'dark') void setThemePreference(value); }} items={[{ key: 'system', label: 'Match device' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} />
       </View>
 
       {user ? <ListGroup>

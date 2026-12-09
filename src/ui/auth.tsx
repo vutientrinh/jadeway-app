@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { Link, useRouter } from 'expo-router';
-import { Icon, IconButton, Illustration, Screen, Wordmark, type IllustrationName } from '@/ui';
+import { KeyboardAvoidingView, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Button, Checkbox, Icon, IconButton, Illustration, Screen, Wordmark, type IllustrationName } from '@/ui';
 import { useTokens } from '@/theme/theme';
-import { fontFamily, radius, touchTarget, type, withAlpha } from '@/theme/tokens';
+import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 
 /** Below this window height (small phones) the header art is dropped so the form stays above the fold. */
 const MIN_HEIGHT_FOR_ART = 700;
@@ -21,7 +21,7 @@ export function AuthLayout({ title, description, children, footer, art }: { titl
     <Screen><View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', flex: 1 }}>
       <View style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         {router.canGoBack() ? <IconButton icon="ChevronLeft" accessibilityLabel="Go back" onPress={() => router.back()} style={{ marginLeft: -12 }} /> : <Wordmark />}
-        <Link href="/" asChild><Pressable accessibilityRole="link" accessibilityLabel="Not now, browse as guest" style={{ minHeight: touchTarget, paddingHorizontal: 12, marginRight: -12, justifyContent: 'center' }}><Text style={[type.small, { color: tokens.mutedForeground, fontFamily: fontFamily.medium }]}>Not now</Text></Pressable></Link>
+        <View style={{ marginRight: -12 }}><Button title="Not now" variant="ghost" size="sm" accessibilityLabel="Not now, browse as guest" onPress={() => router.push('/')} /></View>
       </View>
       {art && height >= MIN_HEIGHT_FOR_ART ? <Illustration name={art} height={152} style={{ marginTop: 8 }} /> : null}
       <View style={{ gap: 8, marginTop: 24, marginBottom: 32 }}>
@@ -38,18 +38,19 @@ export function AuthLayout({ title, description, children, footer, art }: { titl
 /** Inline "question · link" row under auth forms. */
 export function AuthFooter({ prompt, href, label }: { prompt: string; href: '/login' | '/register'; label: string }) {
   const tokens = useTokens();
-  return <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: 4 }}>
+  const router = useRouter();
+  return <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', columnGap: 8 }}>
     <Text style={[type.small, { color: tokens.mutedForeground }]}>{prompt}</Text>
-    <Link href={href} asChild><Pressable accessibilityRole="link" style={{ minHeight: touchTarget, justifyContent: 'center', paddingHorizontal: 4 }}><Text style={[type.small, { color: tokens.primary, fontWeight: '600' }]}>{label}</Text></Pressable></Link>
+    <Button title={label} variant="link" size="sm" onPress={() => router.push(href)} />
   </View>;
 }
 
 export function CheckRow({ checked, onToggle, title, description, disabled = false }: { checked: boolean; onToggle: () => void; title: string; description?: string; disabled?: boolean }) {
   const tokens = useTokens();
-  return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked, disabled }} disabled={disabled} onPress={onToggle} style={{ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: disabled ? 0.5 : 1 }}>
-    <View style={{ width: 22, height: 22, borderRadius: radius.sm, borderWidth: checked ? 0 : 1.5, borderColor: tokens.input, backgroundColor: checked ? tokens.primary : tokens.card, alignItems: 'center', justifyContent: 'center' }}>{checked ? <Icon name="Check" size={16} strokeWidth={3} color={tokens.primaryForeground} /> : null}</View>
-    <View style={{ flex: 1, gap: 2 }}><Text style={[type.small, { color: tokens.foreground }]}>{title}</Text>{description ? <Text style={[type.small, { color: tokens.mutedForeground, fontSize: 13 }]}>{description}</Text> : null}</View>
-  </Pressable>;
+  return <View>
+    <Checkbox checked={checked} onChange={onToggle} label={title} disabled={disabled} />
+    {description ? <Text style={[type.small, { color: tokens.mutedForeground, fontSize: 13, marginTop: -8, paddingLeft: 30 }]}>{description}</Text> : null}
+  </View>;
 }
 
 export function FormAlert({ message }: { message: string | null }) {
