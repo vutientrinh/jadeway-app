@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import BigJs from 'big.js';
-import { ActivityIndicator, Animated, Easing, Image, Modal, PanResponder, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Modal, PanResponder, Platform, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import QRCode from 'react-native-qrcode-svg';
 import { useCampaigns } from '@/lib/campaigns';
-import { AppHeader, AppText, BottomBar, BrandBar, BottomSheet, Button, CampaignStrip, Card, CatalogImage, EmptyState, ErrorState, Icon, IconButton, Illustration, ListItem, Money,OtpInput, QuantityStepper, Screen, SectionHeader, Skeleton, StatusBadge, TextField, Toast, useTokens, type IconName } from '@/ui';
+import { AppHeader, AppText, BottomBar, BrandBar, BottomSheet, Button, CampaignStrip, Card, CatalogImage, Checkbox, EmptyState, ErrorState, FieldFrame, Icon, IconButton, Illustration, ListItem, Money, OtpInput, PressableScale, QuantityStepper, Radio, SegmentedControl, Screen, SectionHeader, Skeleton, StatusBadge, TextField, Toast, useTokens, type IconName } from '@/ui';
 import { fontFamily, lightTokens, radius, touchTarget, type, withAlpha } from '@/theme/tokens';
 import { useReducedMotion } from '@/lib/motion';
 import { useAuth } from '@/lib/session';
@@ -14,7 +14,7 @@ import { createIdempotencyKey } from '@/lib/idempotency';
 import type { CartItem, CheckoutQuote, Variant } from '@web/features/commerce/types';
 import { useAddCartItem, useAddresses, useCancelPayment, useCart, useCategories, useCheckout, useConfirmPayment, useCreateAddress, useDeleteCartItem, useHome, useOrderList, usePaymentIntent, useProduct, useProducts, useQuote, useRetryPayment, useSeller, useSimulatePayment, useUpdateCartItem, useWallet, type SearchParams } from './api';
 import { formatBadgeCount } from '@/lib/badge';
-import { CategoryChip, OptionRow, PriceBlock, ProductGrid, ProductPurchaseBar, ProductRail, ProductRow, ProductSkeletons, SelectMark, VariantChips } from './components';
+import { CategoryChip, OptionRow, PriceBlock, ProductGrid, ProductPurchaseBar, ProductRail, ProductRow, ProductSkeletons, VariantChips } from './components';
 import { cartSelectionUpdates, checkoutRequestKey, isPaymentTerminal, selectedCartItemIds, type CartSelectionTarget } from './logic';
 
 const contentStyle = { gap: 24, paddingBottom: 32 } as const;
@@ -97,10 +97,12 @@ export function HomeScreen() {
   return <Screen topBar={<BrandBar />} refreshing={refreshing} onRefresh={refresh}>
     <View style={contentStyle}>
       <View style={{ gap: 8 }}>
-        <Pressable accessibilityRole="search" accessibilityLabel="Search products and shops" onPress={() => router.push('/search')}
-          style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderRadius: radius.md, backgroundColor: pressed ? tokens.border : tokens.muted })}>
-          <Icon name="Search" size={20} color={tokens.mutedForeground} /><Text numberOfLines={1} style={[type.body, { color: tokens.mutedForeground, flex: 1 }]}>Search products, shops…</Text>
-        </Pressable>
+        {/* Opens the search screen: the shared field chrome on a pressable, not an input. */}
+        <PressableScale scaleTo={0.99} accessibilityRole="search" accessibilityLabel="Search products and shops" onPress={() => router.push('/search')}>
+          <FieldFrame style={{ gap: 10, paddingHorizontal: 14 }}>
+            <Icon name="Search" size={20} color={tokens.mutedForeground} /><Text numberOfLines={1} style={[type.body, { color: tokens.mutedForeground, flex: 1 }]}>Search products, shops…</Text>
+          </FieldFrame>
+        </PressableScale>
       </View>
       <CampaignStrip query={campaigns} />
       <WalletPanel authenticated={auth.authenticated} loading={wallet.isLoading} balance={wallet.data?.availableBalance} onOpen={() => router.push(auth.authenticated ? '/wallet' : '/login')} />
@@ -121,22 +123,22 @@ function WalletPanel({ authenticated, loading, balance, onOpen }: { authenticate
   const router = useRouter();
   const tokens = useTokens();
   return <View style={{ borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: tokens.border, backgroundColor: tokens.card, overflow: 'hidden' }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={authenticated ? 'Open wallet' : 'Sign in to use your wallet'} onPress={onOpen}
+    <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={authenticated ? 'Open wallet' : 'Sign in to use your wallet'} onPress={onOpen}
       style={({ pressed }) => ({ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="small" tone="muted">{authenticated ? 'Wallet balance' : 'Your wallet'}</AppText>
         {!authenticated ? <AppText variant="h3">Sign in to pay in one tap</AppText> : loading ? <Skeleton width={160} height={28} /> : balance ? <Money amount={balance} size="h2" /> : <AppText variant="h3">View wallet</AppText>}
       </View>
       <Icon name="ChevronRight" size={20} color={tokens.mutedForeground} />
-    </Pressable>
+    </PressableScale>
     {authenticated ? <View style={{ flexDirection: 'row', paddingHorizontal: 8, paddingBottom: 8 }}>
-      {QUICK_ACTIONS.map(([label, href, icon]) => <Pressable key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href as never)}
-        style={({ pressed }) => ({ flex: 1, minHeight: 72, gap: 6, justifyContent: 'center', alignItems: 'center', borderRadius: radius.md, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
+      {QUICK_ACTIONS.map(([label, href, icon]) => <PressableScale key={label} accessibilityRole="button" accessibilityLabel={label} onPress={() => router.push(href as never)} containerStyle={{ flex: 1 }}
+        style={({ pressed }) => ({ minHeight: 72, gap: 6, justifyContent: 'center', alignItems: 'center', borderRadius: radius.md, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
         {({ pressed }) => <>
           <View style={{ width: 44, height: 44, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(tokens.primary, pressed ? 0.18 : 0.1) }}><Icon name={icon} size={22} color={tokens.primary} /></View>
           <AppText variant="caption">{label}</AppText>
         </>}
-      </Pressable>)}
+      </PressableScale>)}
     </View> : null}
   </View>;
 }
@@ -145,11 +147,7 @@ function WalletPanel({ authenticated, loading, balance, onOpen }: { authenticate
 // M-11 Search
 
 function ToolbarButton({ label, icon, onPress, active = false }: { label: string; icon: IconName; onPress: () => void; active?: boolean }) {
-  const tokens = useTokens();
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: active ? tokens.primary : tokens.border, backgroundColor: active ? withAlpha(tokens.primary, 0.1) : pressed ? tokens.muted : 'transparent' })}>
-    <Icon name={icon} size={18} color={active ? tokens.primary : tokens.foreground} /><Text style={[type.small, { color: active ? tokens.primary : tokens.foreground, fontWeight: '600' }]}>{label}</Text>
-  </Pressable>;
+  return <Button title={label} icon={icon} size="sm" variant={active ? 'soft' : 'secondary'} onPress={onPress} />;
 }
 
 export function SearchScreen() {
@@ -194,12 +192,13 @@ export function SearchScreen() {
   return <Screen scroll={false} style={{ padding: 0 }}>
     <View style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 4, paddingRight: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border }}>
       <IconButton icon="ChevronLeft" accessibilityLabel="Go back" onPress={() => router.back()} />
-      <View style={{ flex: 1, minWidth: 0, minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12, borderRadius: radius.md, borderWidth: 2, borderColor: focused ? tokens.ring : 'transparent', backgroundColor: tokens.muted }}>
+      {/* No shared unlabelled field yet (TextField always draws a visible label): shared chrome + a plain input. */}
+      <FieldFrame focused={focused} style={{ flex: 1, minWidth: 0, gap: 8, paddingLeft: 12 }}>
         <Icon name="Search" size={20} color={tokens.mutedForeground} />
         <TextInput accessibilityLabel="Search products" value={text} onChangeText={setText} onSubmitEditing={submit} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} returnKeyType="search" autoFocus={!initialQuery && !category} placeholder="Search products, shops…" placeholderTextColor={tokens.mutedForeground}
-          style={[type.body, { flex: 1, minWidth: 0, minHeight: 44, color: tokens.foreground }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]} />
-        {text ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setText('')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 22, height: 22, borderRadius: radius.full, backgroundColor: tokens.mutedForeground, alignItems: 'center', justifyContent: 'center' }}><Icon name="X" size={14} strokeWidth={2.5} color={tokens.muted} /></View></Pressable> : null}
-      </View>
+          style={[type.body, { flex: 1, minWidth: 0, minHeight: touchTarget - 2, color: tokens.foreground }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]} />
+        {text ? <IconButton icon="X" accessibilityLabel="Clear search" onPress={() => setText('')} color={tokens.mutedForeground} style={{ marginLeft: -4 }} /> : null}
+      </FieldFrame>
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" onScroll={onListScroll} scrollEventThrottle={250} refreshControl={<RefreshControl tintColor={tokens.primary} colors={[tokens.primary]} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); try { await Promise.all([results.refetch(), categories.refetch()]); } finally { setRefreshing(false); } }} />} contentContainerStyle={{ padding: 16, flexGrow: 1 }}>
     <View style={contentStyle}>
@@ -242,7 +241,6 @@ export function SearchScreen() {
 
 export function CategoriesScreen() {
   const router = useRouter();
-  const tokens = useTokens();
   const categories = useCategories();
   const rootCategories = useMemo(() => categories.data?.filter((category) => !category.parentId) ?? [], [categories.data]);
   const [selectedId, setSelectedId] = useState('');
@@ -251,14 +249,8 @@ export function CategoriesScreen() {
   const products = useProducts({ category: selected?.slug, size: 12 }, Boolean(selected?.slug));
   const list = products.data?.pages[0]?.content ?? [];
   return <Screen refreshing={products.isRefetching || categories.isRefetching} onRefresh={() => { void categories.refetch(); void products.refetch(); }}>
-    <View style={{ gap: 12, paddingBottom: 32 }}><AppHeader title="Categories" onBack />{categories.isLoading ? <View style={{ flexDirection: 'row', gap: 12 }}><Skeleton width={96} height={300} /><View style={{ flex: 1, gap: 12 }}><Skeleton height={24} /><Skeleton height={64} /><Skeleton height={64} /></View></View> : categories.isError ? <ErrorState illustration="error-generic" message={getErrorMessage(categories.error)} retry={() => void categories.refetch()} /> : !rootCategories.length ? <EmptyState icon="LayoutGrid" title="No categories yet" action={<Button title="Explore products" onPress={() => router.push('/search')} />} /> : <View style={{ flexDirection: 'row', gap: 12 }}>
-      <View accessibilityRole="tablist" style={{ width: 96, marginLeft: -16, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: tokens.border }}>{rootCategories.map((item) => {
-        const active = selected?.id === item.id;
-        return <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => setSelectedId(item.id)}
-          style={({ pressed }) => ({ minHeight: 56, justifyContent: 'center', paddingVertical: 8, paddingLeft: 16, paddingRight: 8, borderLeftWidth: 3, borderLeftColor: active ? tokens.primary : 'transparent', backgroundColor: active ? withAlpha(tokens.primary, 0.1) : pressed ? tokens.muted : 'transparent' })}>
-          <Text numberOfLines={2} style={[type.caption, { color: active ? tokens.primary : tokens.foreground }]}>{item.name}</Text>
-        </Pressable>;
-      })}</View>
+    <View style={{ gap: 12, paddingBottom: 32 }}><AppHeader title="Categories" onBack />{categories.isLoading ? <View style={{ flexDirection: 'row', gap: 12 }}><Skeleton width={96} height={300} /><View style={{ flex: 1, gap: 12 }}><Skeleton height={24} /><Skeleton height={64} /><Skeleton height={64} /></View></View> : categories.isError ? <ErrorState illustration="error-generic" message={getErrorMessage(categories.error)} retry={() => void categories.refetch()} /> : !rootCategories.length ? <EmptyState icon="LayoutGrid" title="No categories yet" action={<Button title="Explore products" onPress={() => router.push('/search')} />} /> : <View style={{ gap: 12 }}>
+      <View style={{ height: 56 }}><SegmentedControl label="Categories" items={rootCategories.map((item) => ({ key: item.id, label: item.name }))} selected={selected?.id ?? ''} onChange={setSelectedId} /></View>
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
         <SectionHeader title={selected?.name ?? 'Browse'} actionLabel="See all" onAction={() => router.push({ pathname: '/search', params: { category: selected?.slug } })} />
         {subcategories.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>{subcategories.map((item) => <CategoryChip key={item.id} label={item.name} onPress={() => router.push({ pathname: '/search', params: { category: item.slug } })} />)}</View> : null}
@@ -319,7 +311,7 @@ export function ProductScreen() {
       {/* Full-bleed gallery: the product is the hero. Back and cart float over it. */}
       <View style={{ width: galleryWidth, alignSelf: 'center' }}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onGalleryScroll} scrollEventThrottle={64}>
-          {images.length ? images.map((uri, index) => <Pressable key={`${uri}-${index}`} accessibilityRole="imagebutton" accessibilityLabel={`Zoom product image ${index + 1}`} onPress={() => { setImageIndex(index); setZoomVisible(true); }} style={{ width: galleryWidth }}><CatalogImage uri={uri} size={galleryWidth} rounded={false} /></Pressable>) : <CatalogImage uri="" size={galleryWidth} rounded={false} />}
+          {images.length ? images.map((uri, index) => <PressableScale key={`${uri}-${index}`} scaleTo={1} accessibilityRole="imagebutton" accessibilityLabel={`Zoom product image ${index + 1}`} onPress={() => { setImageIndex(index); setZoomVisible(true); }} style={{ width: galleryWidth }}><CatalogImage uri={uri} size={galleryWidth} rounded={false} /></PressableScale>) : <CatalogImage uri="" size={galleryWidth} rounded={false} />}
         </ScrollView>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between' }}>
           <OnImageButton icon="ChevronLeft" accessibilityLabel="Go back" onPress={() => router.back()} />
@@ -340,13 +332,13 @@ export function ProductScreen() {
             {item.shippingEstimate ? <View style={{ flex: 1, gap: 2 }}><Text style={[type.body, { color: tokens.foreground }]}>{item.shippingEstimate.minDays}–{item.shippingEstimate.maxDays} days to {item.shippingEstimate.destination}</Text><View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={[type.small, { color: tokens.mutedForeground }]}>Delivery fee</Text><Money amount={item.shippingEstimate.fee} size="small" /></View></View> : <Text style={[type.small, { color: tokens.mutedForeground, flex: 1 }]}>Delivery options and fees are shown at checkout.</Text>}
           </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`Visit shop ${item.seller.name}`} onPress={() => router.push(`/shop/${encodeURIComponent(item.seller.slug)}`)}>
+        <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Visit shop ${item.seller.name}`} onPress={() => router.push(`/shop/${encodeURIComponent(item.seller.slug)}`)}>
           {({ pressed }) => <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? tokens.muted : tokens.card }}>
             <View style={{ width: 44, height: 44, borderRadius: radius.full, backgroundColor: withAlpha(tokens.primary, 0.1), alignItems: 'center', justifyContent: 'center' }}><Icon name="Store" size={22} color={tokens.primary} /></View>
             <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={[type.body, { color: tokens.foreground, fontWeight: '600' }]}>{item.seller.name}</Text><Text numberOfLines={1} style={[type.small, { color: tokens.mutedForeground }]}>{item.seller.rating} rating · {item.seller.location}</Text></View>
             <Icon name="ChevronRight" size={20} color={tokens.mutedForeground} />
           </Card>}
-        </Pressable>
+        </PressableScale>
         {item.description ? <View style={{ gap: 8 }}><AppText variant="h3" accessibilityRole="header">About this product</AppText><Text style={[type.body, { color: tokens.foreground }]}>{item.description}</Text></View> : null}
         <View><AppText variant="h3" accessibilityRole="header">Specifications</AppText>{item.specs?.length ? item.specs.map((spec) => <SpecRow key={spec.label} label={spec.label} value={spec.value} />) : item.attributes?.length ? item.attributes.map((attribute) => <SpecRow key={attribute.name} label={attribute.name} value={attribute.value} />) : <Text style={[type.small, { color: tokens.mutedForeground, marginTop: 8 }]}>Specifications are not available for this product.</Text>}</View>
         <View style={{ gap: 12 }}>
@@ -368,8 +360,8 @@ export function ProductScreen() {
     {item ? <ProductPurchaseBar variant={variant} soldOut={soldOut} loading={add.isPending} error={add.isError ? getErrorMessage(add.error) : undefined} onAdd={addToCart} onSimilar={() => router.push({ pathname: '/search', params: { category: item.category?.slug } })} onHeight={setBarHeight} /> : null}
     <Modal visible={zoomVisible} transparent animationType="fade" onRequestClose={closeZoom}>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, backgroundColor: tokens.background }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close image" onPress={closeZoom} style={{ position: 'absolute', top: 48, right: 16, width: touchTarget, height: touchTarget, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.muted }}><Icon name="X" size={22} color={tokens.foreground} /></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={zoomed ? 'Zoom out product image' : 'Zoom product image'} onPress={() => setZoomed((value) => !value)} style={{ width: zoomSize, height: zoomSize, transform: [{ scale: zoomed ? 1.7 : 1 }] }}><CatalogImage uri={images[imageIndex] ?? ''} size={zoomSize} /></Pressable>
+        <IconButton icon="X" variant="secondary" accessibilityLabel="Close image" onPress={closeZoom} style={{ position: 'absolute', top: 48, right: 16 }} />
+        <PressableScale scaleTo={1} accessibilityRole="button" accessibilityLabel={zoomed ? 'Zoom out product image' : 'Zoom product image'} onPress={() => setZoomed((value) => !value)} style={{ width: zoomSize, height: zoomSize, transform: [{ scale: zoomed ? 1.7 : 1 }] }}><CatalogImage uri={images[imageIndex] ?? ''} size={zoomSize} /></PressableScale>
         <AppText variant="small" tone="muted">Tap the image to {zoomed ? 'zoom out' : 'zoom in'}</AppText>
       </View>
     </Modal>
@@ -474,7 +466,7 @@ export function CartScreen() {
   </>;
   return <ScrollWithOverlay topBar={<BrandBar />} overlay={overlay} hasBar={hasItems && Boolean(cart.data)} refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()}>
     <View style={[contentStyle, { paddingBottom: hasItems ? barHeight + 24 : 32 }]}>
-      <AppHeader large title="Cart" right={hasItems ? <Pressable accessibilityRole="checkbox" accessibilityLabel="Select all items" accessibilityState={{ checked: allSelected, disabled: update.isPending }} disabled={update.isPending} onPress={() => void updateSelection({ type: 'all' })} style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, borderRadius: radius.md, backgroundColor: pressed ? tokens.muted : 'transparent' })}><SelectMark kind="checkbox" selected={allSelected} /><Text style={[type.small, { color: tokens.foreground }]}>All</Text></Pressable> : undefined} />
+      <AppHeader large title="Cart" right={hasItems ? <Checkbox label="All" accessibilityLabel="Select all items" checked={allSelected} disabled={update.isPending} onChange={() => void updateSelection({ type: 'all' })} /> : undefined} />
       {cart.isLoading ? <>{[0, 1, 2].map((index) => <View key={index} style={{ flexDirection: 'row', gap: 12 }}><Skeleton width={72} height={72} style={{ borderRadius: radius.lg }} /><View style={{ flex: 1, gap: 8 }}><Skeleton height={14} /><Skeleton width="40%" height={14} /><Skeleton width="50%" height={18} /></View></View>)}</> : cart.isError ? <ErrorState illustration="error-generic" message={getErrorMessage(cart.error)} retry={() => void cart.refetch()} /> : !hasItems ? <>
         <EmptyState icon="ShoppingCart" title="Your cart is empty" description="Add products to compare options and check out." action={<Button title="Explore products" onPress={() => router.push('/search')} />} />
         {recommendations.isLoading ? <ProductSkeletons count={2} /> : recommendations.data?.pages[0]?.content.length ? <View><SectionHeader title="Popular products" /><ProductGrid products={recommendations.data.pages[0].content} /></View> : null}
@@ -482,10 +474,10 @@ export function CartScreen() {
         {visibleGroups.map((group) => {
           const groupSelected = group.items.length > 0 && group.items.every((item) => item.selected);
           return <View key={group.seller.id}>
-            <Pressable accessibilityRole="checkbox" accessibilityLabel={`Select all from ${group.seller.name}`} accessibilityState={{ checked: groupSelected, disabled: update.isPending }} disabled={update.isPending} onPress={() => void updateSelection({ type: 'seller', sellerId: group.seller.id })}
-              style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
-              <SelectMark kind="checkbox" selected={groupSelected} /><Icon name="Store" size={18} color={tokens.mutedForeground} /><Text numberOfLines={1} style={[type.body, { color: tokens.foreground, fontWeight: '600', flex: 1 }]}>{group.seller.name}</Text>
-            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: tokens.border }}>
+              <View style={{ flex: 1, minWidth: 0 }}><Checkbox label={group.seller.name} accessibilityLabel={`Select all from ${group.seller.name}`} checked={groupSelected} disabled={update.isPending} onChange={() => void updateSelection({ type: 'seller', sellerId: group.seller.id })} /></View>
+              <Icon name="Store" size={18} color={tokens.mutedForeground} />
+            </View>
             {group.items.map((item, index) => <CartRow key={item.id} item={item} divider={index < group.items.length - 1} onRemove={() => scheduleDelete(item)} onQuantity={(quantity) => update.mutate({ id: item.id, quantity })} onSelect={() => void updateSelection({ type: 'item', itemId: item.id })} />)}
           </View>;
         })}
@@ -502,8 +494,8 @@ function CartRow({ item, divider, onRemove, onQuantity, onSelect }: { item: Cart
     onMoveShouldSetPanResponder: (_, gesture) => Math.abs(gesture.dx) > 16 && Math.abs(gesture.dx) > Math.abs(gesture.dy),
     onPanResponderRelease: (_, gesture) => { if (gesture.dx < -60) setDeleteRevealed(true); else if (gesture.dx > 30) setDeleteRevealed(false); },
   }), []);
-  return <View {...responder.panHandlers} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 12, borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0, borderBottomColor: tokens.border }}>
-    <Pressable accessibilityRole="checkbox" accessibilityLabel={`Select ${item.name}`} accessibilityState={{ checked: item.selected }} onPress={onSelect} style={{ width: 32, height: 72, justifyContent: 'center' }}><SelectMark kind="checkbox" selected={item.selected} /></Pressable>
+  return <View {...responder.panHandlers} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingVertical: 12, borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0, borderBottomColor: tokens.border }}>
+    <View style={{ width: 44, height: 72, justifyContent: 'center' }}><Checkbox accessibilityLabel={`Select ${item.name}`} checked={item.selected} onChange={onSelect} /></View>
     <CatalogImage uri={item.imageUrl} size={72} />
     <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
       <Text numberOfLines={2} style={[type.small, { color: tokens.foreground }]}>{item.name}</Text>
@@ -590,7 +582,7 @@ export function CheckoutScreen() {
   return <ScrollWithOverlay overlay={overlay} hasBar={Boolean(quoteResult) || needsAddress}>
     <View style={[contentStyle, { paddingBottom: quoteResult || needsAddress ? barHeight + 24 : 32 }]}><AppHeader title="Checkout" onBack={() => router.back()} />
       {cart.isLoading || addresses.isLoading ? <><Skeleton height={80} style={{ borderRadius: radius.lg }} /><Skeleton height={160} /><Skeleton height={200} /></> : cart.isError || addresses.isError ? <ErrorState illustration="error-generic" message={getErrorMessage(cart.error ?? addresses.error)} retry={() => { void cart.refetch(); void addresses.refetch(); }} /> : !ids.length ? <EmptyState icon="ShoppingCart" title="No items selected" description="Return to your cart and select the items you want to buy." action={<Button title="Back to cart" onPress={() => router.replace('/(tabs)/cart')} />} /> : <>
-        <View><SectionHeader title="Deliver to" />{selectedAddress ? <Pressable accessibilityRole="button" accessibilityLabel={`Change delivery address, currently ${selectedAddress.recipient}`} onPress={() => setAddressSheet(true)}>
+        <View><SectionHeader title="Deliver to" />{selectedAddress ? <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Change delivery address, currently ${selectedAddress.recipient}`} onPress={() => setAddressSheet(true)}>
           {({ pressed }) => <Card style={{ flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: pressed ? tokens.muted : tokens.card }}>
             <View style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(tokens.primary, 0.1) }}><Icon name="MapPin" size={20} color={tokens.primary} /></View>
             <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -600,12 +592,13 @@ export function CheckoutScreen() {
             </View>
             <Text style={[type.small, { color: tokens.primary, fontWeight: '600' }]}>Change</Text>
           </Card>}
-        </Pressable> : <Pressable accessibilityRole="button" accessibilityLabel="Add a delivery address" onPress={() => setAddressSheet(true)}
-          style={({ pressed }) => ({ minHeight: 88, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: 'dashed', borderColor: tokens.primary, backgroundColor: pressed ? withAlpha(tokens.primary, 0.14) : withAlpha(tokens.primary, 0.06) })}>
-          <View style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(tokens.primary, 0.12) }}><Icon name="MapPinPlus" size={20} color={tokens.primary} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text style={[type.body, { color: tokens.foreground, fontWeight: '600' }]}>Add a delivery address</Text><Text style={[type.small, { color: tokens.mutedForeground }]}>We need it to show delivery options and your total.</Text></View>
-          <Icon name="ChevronRight" size={20} color={tokens.primary} />
-        </Pressable>}</View>
+        </PressableScale> : <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: tokens.primarySoft }}><Icon name="MapPinPlus" size={20} color={tokens.primary} /></View>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text style={[type.body, { color: tokens.foreground, fontWeight: '600' }]}>Add a delivery address</Text><Text style={[type.small, { color: tokens.mutedForeground }]}>We need it to show delivery options and your total.</Text></View>
+          </View>
+          <Button title="Add address" icon="Plus" variant="secondary" accessibilityLabel="Add a delivery address" onPress={() => setAddressSheet(true)} />
+        </Card>}</View>
         {!selectedAddressId && pendingItems.length ? <View style={{ gap: 4 }}><SectionHeader title={`Items (${pendingItems.length})`} />{pendingItems.map((item, index) => <CheckoutItemRow key={item.id} item={item} divider={index < pendingItems.length - 1} />)}</View> : null}
         {quote.isPending && !quoteResult ? <><Skeleton height={160} /><Skeleton height={120} /></> : quote.isError ? <ErrorState message={getErrorMessage(quote.error)} retry={() => mutateQuote({ cartItemIds: stableIds, addressId: selectedAddressId, ...(Object.keys(shippingOptionIds).length ? { shippingOptionIds } : {}), ...(voucherCode ? { voucherCode } : {}) })} /> : quoteResult ? <>
           {quoteResult.groups.map((group) => <View key={group.seller.id} style={{ gap: 4 }}>
@@ -615,10 +608,7 @@ export function CheckoutScreen() {
               {group.shippingOptions.map((option) => <OptionRow key={option.id} selected={effectiveShippingIds[group.seller.id] === option.id} label={option.name} accessibilityLabel={`${option.name} delivery, ${option.etaDays} day${option.etaDays === 1 ? '' : 's'}`} detail={`Arrives in ${option.etaDays} day${option.etaDays === 1 ? '' : 's'}`} onPress={() => setShippingOptionIds((current) => ({ ...current, [group.seller.id]: option.id }))} trailing={new BigJs(option.fee).eq(0) ? <AppText variant="small" tone="success" style={{ fontWeight: '600' }}>Free</AppText> : <Money amount={option.fee} size="small" />} />)}
             </View>
             {openNotes[group.seller.id] || notes[group.seller.id] ? <View style={{ marginTop: 8 }}><TextField label="Note to seller" value={notes[group.seller.id] ?? ''} onChangeText={(value) => setNotes((current) => ({ ...current, [group.seller.id]: value }))} placeholder="Delivery instructions…" autoFocus={!notes[group.seller.id]} /></View>
-              : <Pressable accessibilityRole="button" accessibilityLabel={`Add a note to ${group.seller.name}`} onPress={() => setOpenNotes((current) => ({ ...current, [group.seller.id]: true }))}
-                style={({ pressed }) => ({ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
-                <Icon name="MessageSquare" size={18} color={tokens.primary} /><Text style={[type.small, { color: tokens.primary, fontWeight: '600' }]}>Add a note to the seller</Text>
-              </Pressable>}
+              : <View style={{ alignSelf: 'flex-start' }}><Button title="Add a note to the seller" accessibilityLabel={`Add a note to ${group.seller.name}`} icon="MessageSquare" variant="ghost" onPress={() => setOpenNotes((current) => ({ ...current, [group.seller.id]: true }))} /></View>}
           </View>)}
           {/* Voucher applies on tap (or the return key), not on every keystroke: a half-typed code used to re-quote. */}
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
@@ -628,17 +618,17 @@ export function CheckoutScreen() {
           <View style={{ gap: 8 }}><SectionHeader title="Pay with" />{(['WALLET', 'VIETQR'] as const).map((method) => {
             const enough = method !== 'WALLET' || walletEnough;
             const checked = selectedPaymentMethod === method;
-            return <Pressable key={method} accessibilityRole="radio" accessibilityLabel={method === 'WALLET' ? 'Wallet' : 'VietQR'} accessibilityState={{ checked, disabled: !enough }} disabled={!enough} onPress={() => setPaymentMethod(method)}>
-              <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: checked ? 2 : StyleSheet.hairlineWidth, borderColor: checked ? tokens.primary : tokens.border, padding: checked ? 15 : 16, opacity: enough ? 1 : 0.6 }}>
-                <Icon name={method === 'WALLET' ? 'Wallet' : 'QrCode'} size={24} color={checked ? tokens.primary : tokens.mutedForeground} />
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text style={[type.body, { color: tokens.foreground, fontWeight: '600' }]}>{method === 'WALLET' ? 'Wallet' : 'VietQR bank transfer'}</Text>
+            const title = method === 'WALLET' ? 'Wallet' : 'VietQR bank transfer';
+            return <Card key={method} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, borderColor: checked ? tokens.primary : tokens.border, backgroundColor: checked ? tokens.primarySoft : tokens.card, opacity: enough ? 1 : 0.6 }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Radio selected={checked} onSelect={() => setPaymentMethod(method)} disabled={!enough} label={title} accessibilityLabel={method === 'WALLET' ? 'Wallet' : 'VietQR'} />
+                <View style={{ marginLeft: 30, marginTop: -8, marginBottom: 8, gap: 2 }}>
                   {method === 'WALLET' ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Text style={[type.small, { color: tokens.mutedForeground }]}>Available</Text><Money amount={quoteResult.walletAvailable} size="small" tone="muted" /></View> : <Text style={[type.small, { color: tokens.mutedForeground }]}>Pay from your banking app</Text>}
                   {!enough ? <Notice tone="warning">Not enough balance for this order</Notice> : null}
                 </View>
-                <SelectMark selected={checked} />
-              </Card>
-            </Pressable>;
+              </View>
+              <Icon name={method === 'WALLET' ? 'Wallet' : 'QrCode'} size={24} color={checked ? tokens.primary : tokens.mutedForeground} />
+            </Card>;
           })}{!walletEnough ? <Button title="Top up wallet" icon="Plus" variant="ghost" onPress={() => router.push('/wallet/top-up')} /> : null}</View>
           <View>
             <SectionHeader title="Summary" />
@@ -758,9 +748,7 @@ export function PaymentScreen() {
         {intent.status === 'REQUIRES_ACTION' && intent.otpRequired ? <Card style={{ gap: 16 }}>
           <View style={{ gap: 4 }}><AppText variant="h3">Confirm with your wallet code</AppText><AppText variant="small" tone="muted">Enter the 6-digit code we sent to your phone.</AppText></View>
           <OtpInput value={otp} onChange={setOtp} onComplete={(code) => submitOtp(code)} error={Boolean(error)} disabled={confirm.isPending} accessibilityLabel="6-digit wallet code" />
-          {__DEV__ ? <Pressable accessibilityRole="button" accessibilityLabel={`Fill dev code ${DEV_OTP}`} onPress={() => { setOtp(DEV_OTP); submitOtp(DEV_OTP); }} style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.full, borderWidth: 1, borderStyle: 'dashed', borderColor: tokens.input, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
-            <Text style={[type.small, { color: tokens.mutedForeground }]}>Dev code</Text><MonoText muted={false}>{DEV_OTP}</MonoText><Text style={[type.small, { color: tokens.primary, fontWeight: '600' }]}>Fill</Text>
-          </Pressable> : null}
+          {__DEV__ ? <View style={{ alignSelf: 'flex-start' }}><Button title={`Dev code ${DEV_OTP} · Fill`} accessibilityLabel={`Fill dev code ${DEV_OTP}`} variant="secondary" size="sm" onPress={() => { setOtp(DEV_OTP); submitOtp(DEV_OTP); }} /></View> : null}
           <Button title="Confirm payment" loading={confirm.isPending} disabled={otp.length !== 6} onPress={() => submitOtp()} />
         </Card> : intent.method === 'VIETQR' && !terminal ? <Card style={{ alignItems: 'center', gap: 16 }}>
           <AppText variant="h3">Scan with your banking app</AppText>
@@ -838,12 +826,12 @@ export function OrderSuccessScreen() {
       </View>
       {ordersQuery.isLoading && !sellerOrders.length ? <Skeleton height={90} /> : sellerOrders.length ? <View>
         <AppText variant="caption" tone="muted" style={{ marginBottom: 4 }}>{sellerOrders.length === 1 ? 'Your order' : `Split into ${sellerOrders.length} shop orders`}</AppText>
-        {sellerOrders.map((order, index) => <Pressable key={order.id} accessibilityRole="button" accessibilityLabel={`Open order from ${order.seller.name}`} onPress={() => router.push(`/orders/${order.id}`)}
+        {sellerOrders.map((order, index) => <PressableScale key={order.id} scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Open order from ${order.seller.name}`} onPress={() => router.push(`/orders/${order.id}`)}
           style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopWidth: index === 0 ? StyleSheet.hairlineWidth : 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: tokens.border, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
           <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={[type.body, { color: tokens.foreground, fontWeight: '500' }]}>{order.seller.name}</Text><MonoText selectable>{order.orderNumber}</MonoText></View>
           <Money amount={order.total} size="body" />
           <Icon name="ChevronRight" size={18} color={tokens.mutedForeground} />
-        </Pressable>)}
+        </PressableScale>)}
       </View> : parentOrderId && ordersQuery.isError ? <ErrorState message={getErrorMessage(ordersQuery.error)} retry={() => void ordersQuery.refetch()} /> : null}
       <View style={{ flex: 1 }} />
       <View style={{ gap: 8, paddingBottom: 8 }}>

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
 import BigJs from 'big.js';
-import { AppText, BottomBar, BottomSheet, Button, Card, CatalogImage, Icon, Money, PressableScale, Skeleton, useTokens, type IconName } from '@/ui';
-import { radius, touchTarget, type, withAlpha } from '@/theme/tokens';
+import { AppText, BottomBar, BottomSheet, Button, Card, CatalogImage, Icon, Money, PressableScale, Radio, Skeleton, useTokens } from '@/ui';
+import { radius, touchTarget, type } from '@/theme/tokens';
 import type { ProductSummary, Variant } from '@web/features/commerce/types';
 
 /** @deprecated kept for older imports; use `useTokens` from `@/ui`. */
@@ -96,7 +96,7 @@ export function ProductRail({ products }: { products: ProductSummary[] }) {
 export function ProductRow({ product, divider = true }: { product: ProductSummary; divider?: boolean }) {
   const tokens = useTokens();
   const percent = discountPercent(product.price, product.compareAtPrice);
-  return <Pressable accessibilityRole="button" accessibilityLabel={`Open ${product.name}`} onPress={() => router.push(`/product/${encodeURIComponent(product.slug)}`)}
+  return <PressableScale scaleTo={0.99} accessibilityRole="button" accessibilityLabel={`Open ${product.name}`} onPress={() => router.push(`/product/${encodeURIComponent(product.slug)}`)}
     style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 12, borderBottomWidth: divider ? StyleSheet.hairlineWidth : 0, borderBottomColor: tokens.border, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
     <CatalogImage uri={product.imageUrl} size={64} />
     <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
@@ -107,7 +107,7 @@ export function ProductRow({ product, divider = true }: { product: ProductSummar
       </View>
       <RatingLine product={product} />
     </View>
-  </Pressable>;
+  </PressableScale>;
 }
 
 export function ProductSkeletons({ count = 4, compact = false }: { count?: number; compact?: boolean }) {
@@ -118,30 +118,25 @@ export function ProductSkeletons({ count = 4, compact = false }: { count?: numbe
   </View>;
 }
 
+/** Filter chip: no shared equivalent (wraps in rows, toggles). Own shape on the control tokens: `field` fill, `controlBorder`, selected = `primary` border on `primarySoft`. */
 export function CategoryChip({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   const tokens = useTokens();
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: 40, marginVertical: 4, paddingHorizontal: 14, borderRadius: radius.full, borderWidth: 1, borderColor: selected ? tokens.primary : tokens.border, backgroundColor: selected ? withAlpha(tokens.primary, 0.1) : pressed ? tokens.muted : tokens.card, justifyContent: 'center' })}>
+  return <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} containerStyle={{ marginVertical: 4 }}
+    style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: radius.full, borderWidth: 1, borderColor: selected ? tokens.primary : tokens.controlBorder, backgroundColor: selected ? tokens.primarySoft : pressed ? tokens.muted : tokens.field, justifyContent: 'center' })}>
     <Text style={[type.small, { color: selected ? tokens.primary : tokens.foreground, fontWeight: selected ? '600' : '400' }]}>{label}</Text>
-  </Pressable>;
+  </PressableScale>;
 }
 
-/** Radio/checkbox glyph for picker rows (icon, never a Unicode bullet). */
-export function SelectMark({ selected, kind = 'radio' }: { selected: boolean; kind?: 'radio' | 'checkbox' }) {
-  const tokens = useTokens();
-  const name: IconName = kind === 'radio' ? (selected ? 'CircleDot' : 'Circle') : (selected ? 'SquareCheck' : 'Square');
-  return <Icon name={name} size={22} color={selected ? tokens.primary : tokens.input} />;
-}
-
-/** A picker row: 48 pt+, radio mark, body, optional trailing (e.g. a fee). */
+/** A picker row on the shared `Radio` (48 pt): label, optional detail under it, optional trailing (e.g. a fee). */
 export function OptionRow({ selected, label, detail, trailing, onPress, disabled = false, accessibilityLabel }: { selected: boolean; label: string; detail?: ReactNode; trailing?: ReactNode; onPress: () => void; disabled?: boolean; accessibilityLabel?: string }) {
   const tokens = useTokens();
-  return <Pressable accessibilityRole="radio" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress}
-    style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, opacity: disabled ? 0.5 : 1, backgroundColor: pressed ? tokens.muted : 'transparent', borderRadius: radius.md })}>
-    <SelectMark selected={selected} />
-    <View style={{ flex: 1, minWidth: 0 }}><Text style={[type.body, { color: tokens.foreground }]}>{label}</Text>{typeof detail === 'string' ? <Text style={[type.small, { color: tokens.mutedForeground }]}>{detail}</Text> : detail}</View>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <Radio selected={selected} onSelect={onPress} label={label} disabled={disabled} accessibilityLabel={accessibilityLabel ?? label} />
+      {typeof detail === 'string' ? <Text style={[type.small, { color: tokens.mutedForeground, marginLeft: 30, marginTop: -8, marginBottom: 6, opacity: disabled ? 0.5 : 1 }]}>{detail}</Text> : detail ? <View style={{ marginLeft: 30 }}>{detail}</View> : null}
+    </View>
     {trailing}
-  </Pressable>;
+  </View>;
 }
 
 export function VariantSheet({ visible, variants, selectedId, onClose, onSelect }: { visible: boolean; variants: Variant[]; selectedId?: string; onClose: () => void; onSelect: (variant: Variant) => void }) {
@@ -182,10 +177,10 @@ export function VariantChips({ variants, selectedId, onSelect }: { variants: Var
     {inline ? <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{variants.map((variant) => {
       const active = variant.id === selected?.id;
       const soldOut = variant.stock < 1;
-      return <Pressable key={variant.id} accessibilityRole="radio" accessibilityLabel={`${variantLabel(variant)}${soldOut ? ', out of stock' : ''}`} accessibilityState={{ checked: active, disabled: soldOut }} disabled={soldOut} onPress={() => onSelect(variant)}
-        style={({ pressed }) => ({ minHeight: touchTarget, minWidth: 64, paddingHorizontal: 16, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: active ? 2 : 1, borderColor: active ? tokens.primary : tokens.border, backgroundColor: active ? withAlpha(tokens.primary, 0.1) : pressed ? tokens.muted : tokens.card, opacity: soldOut ? 0.5 : 1 })}>
+      return <PressableScale key={variant.id} scaleTo={0.98} accessibilityRole="radio" accessibilityLabel={`${variantLabel(variant)}${soldOut ? ', out of stock' : ''}`} accessibilityState={{ checked: active, disabled: soldOut }} disabled={soldOut} onPress={() => onSelect(variant)}
+        style={({ pressed }) => ({ minHeight: touchTarget, minWidth: 64, paddingHorizontal: 16, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: active ? tokens.primary : tokens.controlBorder, backgroundColor: active ? tokens.primarySoft : pressed ? tokens.muted : tokens.field, opacity: soldOut ? 0.5 : 1 })}>
         <Text style={[type.small, { color: active ? tokens.primary : tokens.foreground, fontWeight: active ? '600' : '400', textDecorationLine: soldOut ? 'line-through' : 'none' }]}>{variantLabel(variant)}</Text>
-      </Pressable>;
+      </PressableScale>;
     })}</View> : <Button title={`Choose from ${variants.length} options`} variant="secondary" icon="SlidersHorizontal" onPress={() => setSheetVisible(true)} />}
     {selected && selected.stock > 0 && selected.stock <= 5 ? <AppText variant="small" tone="warning">Only {selected.stock} left</AppText> : null}
     <VariantSheet visible={sheetVisible} variants={variants} selectedId={selected?.id} onClose={() => setSheetVisible(false)} onSelect={(variant) => { onSelect(variant); setSheetVisible(false); }} />
@@ -206,7 +201,7 @@ export function ProductPurchaseBar({ variant, soldOut, loading, error, onAdd, on
     {soldOut || !variant ? <BottomBar onHeight={measure} action={{ title: 'See similar', onPress: onSimilar }}>
       <View style={{ flex: 1, minWidth: 0 }}><AppText variant="body" style={{ fontWeight: '600' }}>Sold out</AppText><AppText variant="small" tone="muted" numberOfLines={1}>No stock right now</AppText></View>
     </BottomBar> : <BottomBar onHeight={measure}
-      secondaryAction={{ title: 'Add to cart', icon: 'ShoppingCart', onPress: () => onAdd(variant, false), loading }}
+      secondaryAction={{ title: 'Add to cart', onPress: () => onAdd(variant, false), loading }}
       action={{ title: 'Buy now', onPress: () => onAdd(variant, true), disabled: loading }} />}
   </>;
 }
