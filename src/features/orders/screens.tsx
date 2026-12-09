@@ -4,7 +4,7 @@ import BigJs from 'big.js';
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { AppHeader, BottomBar, BottomSheet, Button, CatalogImage, Divider, EmptyState, ErrorState, Icon, Money, Screen, SegmentedTabs, Skeleton, StatusBadge, useTokens } from '@/ui';
+import { AppHeader, BottomBar, BottomSheet, Button, CatalogImage, Divider, EmptyState, ErrorState, Icon, Money, Radio, Screen, SegmentedTabs, Skeleton, StatusBadge, useTokens } from '@/ui';
 import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
@@ -209,10 +209,7 @@ export function OrderDetailScreen() {
           <Text accessibilityRole="header" style={[type.h2, { color: colors.foreground }]}>{orderHeadline(order.status)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, rowGap: 2, flexWrap: 'wrap' }}>
             <Text style={[type.small, { color: colors.mutedForeground }]}>{order.seller.name} · {formatDate(order.createdAt)}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={copied ? 'Order number copied' : `Copy order number ${order.orderNumber}`} onPress={copyNumber} hitSlop={12} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.6 : 1 })}>
-              <Text style={[type.small, { color: colors.foreground }, mono]}>{order.orderNumber}</Text>
-              <Icon name={copied ? 'Check' : 'Copy'} size={14} color={copied ? colors.success : colors.mutedForeground} />
-            </Pressable>
+            <Button title={order.orderNumber} variant="link" size="sm" icon={copied ? 'Check' : 'Copy'} accessibilityLabel={copied ? 'Order number copied' : `Copy order number ${order.orderNumber}`} onPress={copyNumber} />
           </View>
         </View>
 
@@ -279,11 +276,7 @@ export function OrderDetailScreen() {
       <Text style={[type.small, { color: colors.mutedForeground }]}>Pick a reason. If you already paid, the money goes back to where it came from.</Text>
       <View accessibilityRole="radiogroup">
         {reasonOptions.map((option) => {
-          const selected = reason === option;
-          return <Pressable key={option} accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { setReason(option); void Haptics.selectionAsync().catch(() => undefined); }} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: radius.md, backgroundColor: pressed ? colors.muted : 'transparent' })}>
-            <Icon name={selected ? 'CircleDot' : 'Circle'} size={20} color={selected ? colors.primary : colors.input} />
-            <Text style={[type.body, { color: colors.foreground }]}>{option}</Text>
-          </Pressable>;
+          return <Radio key={option} selected={reason === option} label={option} onSelect={() => { setReason(option); void Haptics.selectionAsync().catch(() => undefined); }} />;
         })}
       </View>
       {action.isError ? <Text accessibilityRole="alert" style={[type.small, { color: colors.destructive }]}>Could not cancel this order. Try again.</Text> : null}

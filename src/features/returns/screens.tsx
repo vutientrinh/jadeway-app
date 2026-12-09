@@ -3,7 +3,7 @@ import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Text, View 
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AppHeader, BottomBar, BottomSheet, Button, CatalogImage, Divider, EmptyState, ErrorState, Icon, Money, QuantityStepper, Screen, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
+import { AppHeader, BottomBar, BottomSheet, Button, CatalogImage, Divider, EmptyState, ErrorState, Icon, Money, PressableScale, QuantityStepper, Radio, Screen, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
 import { radius, type } from '@/theme/tokens';
 import { formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
@@ -28,13 +28,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Choice({ selected, label, hint, onPress }: { selected: boolean; label: string; hint?: string; onPress: () => void }) {
   const colors = useTokens();
-  return <Pressable accessibilityRole="radio" accessibilityState={{ selected }} onPress={() => { onPress(); void Haptics.selectionAsync().catch(() => undefined); }} style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: radius.md, backgroundColor: pressed ? colors.muted : 'transparent' })}>
-    <Icon name={selected ? 'CircleDot' : 'Circle'} size={20} color={selected ? colors.primary : colors.input} />
-    <View style={{ flex: 1 }}>
-      <Text style={[type.body, { color: colors.foreground }]}>{label}</Text>
-      {hint ? <Text style={[type.small, { color: colors.mutedForeground }]}>{hint}</Text> : null}
-    </View>
-  </Pressable>;
+  return <View>
+    <Radio selected={selected} label={label} onSelect={() => { onPress(); void Haptics.selectionAsync().catch(() => undefined); }} />
+    {hint ? <Text style={[type.small, { color: colors.mutedForeground, marginTop: -8, paddingBottom: 8, paddingLeft: 30 }]}>{hint}</Text> : null}
+  </View>;
 }
 
 /** Full-screen camera. The photo's file name is what the return carries (the mock stores names). */
@@ -59,7 +56,7 @@ function CameraModal({ visible, onClose, onCapture }: { visible: boolean; onClos
         <Button title="Allow camera" onPress={() => void requestPermission()} />
       </View>}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 24, paddingBottom: 40 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={onClose} style={{ minWidth: 72, minHeight: 48, justifyContent: 'center' }}><Text style={[type.body, { color: '#fff' }]}>Done</Text></Pressable>
+        <Button title="Done" variant="secondary" size="sm" accessibilityLabel="Close camera" onPress={onClose} />
         {permission?.granted ? <Pressable accessibilityRole="button" accessibilityLabel="Take photo" onPress={() => void shoot()} style={{ width: 72, height: 72, borderRadius: radius.full, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}><View style={{ width: 54, height: 54, borderRadius: radius.full, backgroundColor: colors.primary }} /></Pressable> : <View style={{ width: 72 }} />}
         <View style={{ minWidth: 72 }} />
       </View>
@@ -137,9 +134,9 @@ export function NewReturnScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
             {photos.map((uri, index) => <View key={`${uri}-${index}`} style={{ width: 72, height: 72 }}>
               <Image source={{ uri }} accessibilityLabel={`Photo ${index + 1}`} style={{ width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.muted }} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`} hitSlop={8} onPress={() => setPhotos((current) => current.filter((_, position) => position !== index))} style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.foreground, alignItems: 'center', justifyContent: 'center' }}><Icon name="X" size={14} color={colors.background} /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`} hitSlop={12} onPress={() => setPhotos((current) => current.filter((_, position) => position !== index))} style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.foreground, alignItems: 'center', justifyContent: 'center' }}><Icon name="X" size={14} color={colors.background} /></Pressable>
             </View>)}
-            {photos.length < maxReturnPhotos ? <Pressable accessibilityRole="button" accessibilityLabel="Add photo with camera" onPress={() => setCamera(true)} style={({ pressed }) => ({ width: 72, height: 72, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.input, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.muted : 'transparent' })}><Icon name="Camera" size={24} color={colors.mutedForeground} /></Pressable> : null}
+            {photos.length < maxReturnPhotos ? <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Add photo with camera" onPress={() => setCamera(true)} style={({ pressed }) => ({ width: 72, height: 72, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.controlBorder, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.muted : colors.field })}><Icon name="Camera" size={24} color={colors.mutedForeground} /></PressableScale> : null}
           </View>
         </Section>
 

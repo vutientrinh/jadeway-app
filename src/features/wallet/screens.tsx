@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { ActivityIndicator, Linking, Pressable, SectionList, Share, Text, View} from 'react-native';
+import { ActivityIndicator, Linking, SectionList, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -12,9 +12,9 @@ import { ApiError, apiRequest, jsonBody } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { brand } from '@/config/brand';
 import { formatDateTime } from '@/lib/dates';
-import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, ErrorState, Icon, IconTile, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
-import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
+import { fontFamily, glow, radius, type, withAlpha } from '@/theme/tokens';
 import type { Recipient, Transaction } from '@web/features/banking/types';
 import { activeFilterCount, filterTransactions, formatDayTime, formatTime, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, remainingMonthlyLimit, transactionIcon, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useSimulateTopUp, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
@@ -50,6 +50,16 @@ function ActionButton({ title, icon, onPress }: { title: string; icon: IconName;
   </PressableScale>;
 }
 
+/** Keypad key: no shared equivalent, so it keeps its own shape on the control tokens (field fill, controlBorder, ring glow on focus, pressed = darker + scale 0.98). */
+function KeypadKey({ label, accessibilityLabel, onPress, children }: { label: string; accessibilityLabel: string; onPress: () => void; children: ReactNode }) {
+  const colors = useTokens();
+  const [focused, setFocused] = useState(false);
+  return <PressableScale scaleTo={0.98} containerStyle={{ width: '32%' }} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={`key-${label}`} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+    style={({ pressed }) => ({ minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: focused ? colors.ring : colors.controlBorder, backgroundColor: pressed ? colors.muted : colors.field, boxShadow: focused ? glow(colors.ring, colors) : undefined, alignItems: 'center', justifyContent: 'center' })}>
+    {children}
+  </PressableScale>;
+}
+
 export function AmountKeypad({ amount, setAmount, onEdit }: { amount: string; setAmount: Dispatch<SetStateAction<string>>; onEdit: () => void }) {
   const colors = useTokens();
   const press = (key: string) => {
@@ -60,9 +70,9 @@ export function AmountKeypad({ amount, setAmount, onEdit }: { amount: string; se
     onEdit();
   };
   return <View accessibilityLabel={`Amount keypad, current amount ${amount || '0'}`} style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
-    {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Delete'].map((key) => <Pressable key={key} accessibilityRole="button" accessibilityLabel={key === 'Delete' ? 'Delete digit' : key === 'Clear' ? 'Clear amount' : key} onPress={() => press(key)} style={({ pressed }) => ({ width: '32%', minHeight: 52, borderRadius: radius.md, backgroundColor: pressed ? colors.border : colors.muted, alignItems: 'center', justifyContent: 'center' })}>
+    {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Delete'].map((key) => <KeypadKey key={key} label={key} accessibilityLabel={key === 'Delete' ? 'Delete digit' : key === 'Clear' ? 'Clear amount' : key} onPress={() => press(key)}>
       {key === 'Delete' ? <Icon name="Delete" size={22} color={colors.foreground} /> : <Text style={{ color: colors.foreground, ...(key === 'Clear' ? type.small : type.h3), fontVariant: ['tabular-nums'] }}>{key}</Text>}
-    </Pressable>)}
+    </KeypadKey>)}
   </View>;
 }
 
@@ -76,20 +86,15 @@ function TransactionIcon({ transaction, size = 40 }: { transaction: Pick<Transac
 }
 
 function TransactionRow({ transaction, onPress, when = 'time' }: { transaction: Transaction; onPress: () => void; when?: 'time' | 'day' }) {
-  const colors = useTokens();
   const incoming = transaction.direction === 'IN';
   const subtitle = [when === 'time' ? formatTime(transaction.createdAt) : formatDayTime(transaction.createdAt), transaction.type === 'TRANSFER_IN' || transaction.type === 'TRANSFER_OUT' ? transaction.note : ''].filter(Boolean).join(' · ');
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${transactionTitle(transaction)}, ${incoming ? 'incoming' : 'outgoing'} ${transaction.amount} dong, ${transaction.status.toLowerCase()}`} onPress={onPress} style={({ pressed }) => ({ minHeight: 68, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', gap: 12, alignItems: 'center', backgroundColor: pressed ? colors.muted : 'transparent' })}>
-    <TransactionIcon transaction={transaction} />
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text numberOfLines={1} style={{ color: colors.foreground, ...type.body, fontWeight: '500' }}>{transactionTitle(transaction)}</Text>
-      <Text numberOfLines={1} style={{ color: colors.mutedForeground, ...type.small }}>{subtitle}</Text>
-    </View>
-    <View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
+  return <ListItem inset divider={false} title={transactionTitle(transaction)} subtitle={subtitle} onPress={onPress}
+    accessibilityLabel={`${transactionTitle(transaction)}, ${incoming ? 'incoming' : 'outgoing'} ${transaction.amount} dong, ${transaction.status.toLowerCase()}`}
+    leading={<TransactionIcon transaction={transaction} />}
+    trailing={<View style={{ alignItems: 'flex-end', gap: 4, flexShrink: 0 }}>
       <Money amount={transaction.amount} direction={incoming ? 'in' : 'out'} />
       {transaction.status !== 'COMPLETED' ? <StatusBadge status={transaction.status} /> : null}
-    </View>
-  </Pressable>;
+    </View>} />;
 }
 
 export function WalletHomeScreen() {
@@ -111,7 +116,7 @@ export function WalletHomeScreen() {
       <View style={{ gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: colors.mutedForeground, ...type.small }}>Available balance</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'} onPress={toggleHidden} style={{ width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' }}><Icon name={hidden ? 'EyeOff' : 'Eye'} size={22} color={colors.mutedForeground} /></Pressable>
+          <IconButton icon={hidden ? 'EyeOff' : 'Eye'} accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'} color={colors.mutedForeground} onPress={toggleHidden} style={{ marginRight: -12 }} />
         </View>
         {hidden
           ? <Text accessibilityLabel="Balance hidden" style={{ color: colors.foreground, ...type.display }}>••••••</Text>
@@ -189,12 +194,7 @@ export function ScanScreen() {
 }
 
 function RecipientRow({ recipient, onPress, trailing }: { recipient: Recipient; onPress?: () => void; trailing?: ReactNode }) {
-  const colors = useTokens();
-  return <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ minHeight: 64, paddingHorizontal: 16, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed && onPress ? colors.muted : 'transparent' })}>
-    <InitialsAvatar name={recipient.maskedName} size={40} />
-    <View style={{ flex: 1 }}><Text numberOfLines={1} style={{ color: colors.foreground, ...type.body, fontWeight: '500' }}>{recipient.maskedName}</Text><Text style={{ color: colors.mutedForeground, ...type.small }}>{recipient.maskedPhone}</Text></View>
-    {trailing}
-  </Pressable>;
+  return <ListItem inset divider={false} title={recipient.maskedName} subtitle={recipient.maskedPhone} onPress={onPress} leading={<InitialsAvatar name={recipient.maskedName} size={40} />} trailing={trailing} />;
 }
 
 function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
@@ -319,9 +319,7 @@ export function SendScreen() {
           <Text style={{ color: colors.mutedForeground, ...type.body }}>We sent a 6-digit code to your phone to approve sending <Money amount={amount} />.</Text>
         </View>
         <OtpInput value={otpCode} onChange={(value) => { setOtpCode(value); setError(''); }} onComplete={(value) => void submitOtp(value)} error={Boolean(error)} disabled={confirm.isPending} />
-        {pending.devOtp ? <Pressable accessibilityRole="button" accessibilityLabel={`Fill dev code ${pending.devOtp}`} onPress={() => { const code = pending.devOtp ?? ''; setOtpCode(code); setError(''); void submitOtp(code); }} style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Text style={{ color: colors.mutedForeground, ...type.small }}>Dev code <Text style={{ color: colors.foreground, ...mono }}>{pending.devOtp}</Text></Text><Text style={{ color: colors.primary, ...type.small, fontWeight: '600' }}>Fill</Text>
-        </Pressable> : null}
+        {pending.devOtp ? <View style={{ alignSelf: 'flex-start' }}><Button title={`Dev code ${pending.devOtp} · Fill`} variant="secondary" size="sm" accessibilityLabel={`Fill dev code ${pending.devOtp}`} onPress={() => { const code = pending.devOtp ?? ''; setOtpCode(code); setError(''); void submitOtp(code); }} /></View> : null}
         <Alert message={error} />
         <Button title="Confirm transfer" loading={confirm.isPending} disabled={otpCode.length !== 6} onPress={() => void submitOtp()} />
       </> : null}
@@ -472,10 +470,7 @@ export function StatementScreen() {
     <View style={{ paddingHorizontal: 16, gap: 8 }}>
       <TextField label="Search" value={search} onChangeText={setSearch} placeholder="Reference, note or name" returnKeyType="search" />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={filterCount ? `More filters, ${filterCount} on` : 'More filters'} onPress={() => setFiltersOpen(true)} style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 12, borderRadius: radius.full, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: moreCount ? colors.primary : colors.border, backgroundColor: moreCount ? withAlpha(colors.primary, 0.1) : pressed ? colors.muted : 'transparent' })}>
-          <Icon name="SlidersHorizontal" size={16} color={moreCount ? colors.primary : colors.foreground} />
-          {moreCount ? <Text style={{ color: colors.primary, ...type.caption, fontVariant: ['tabular-nums'] }}>{moreCount}</Text> : null}
-        </Pressable>
+        <IconButton icon="SlidersHorizontal" variant={moreCount ? 'soft' : 'secondary'} accessibilityLabel="More filters" badge={moreCount ? `${moreCount} on` : undefined} onPress={() => setFiltersOpen(true)} />
         <View style={{ flex: 1 }}><SegmentedTabs items={typeFilters} selected={typeFilter} onChange={setTypeFilter} /></View>
       </View>
     </View>
