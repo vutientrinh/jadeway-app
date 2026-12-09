@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { onlineManager } from '@tanstack/react-query';
-import { ActivityIndicator, Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { Animated, Easing, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useThemePreference, useTokens } from '@/theme/theme';
 import { elevation, fontFamily, motion, radius, touchTarget, type, withAlpha, type ThemeTokens, type TypeToken } from '@/theme/tokens';
 import { formatMoneyParts, MINUS, MONEY_GAP } from '@/lib/money';
 import { useReducedMotion } from '@/lib/motion';
+import { Button, IconButton, MenuItem, MenuPanel, MenuDivider, PressableScale } from './controls';
 import { Icon, type IconName } from './icon';
 import { Illustration, type IllustrationName } from './illustration';
 
@@ -18,6 +18,7 @@ export { BrandBar, BrandGradient, BrandMark, Wordmark } from './brand';
 export { CampaignStrip } from './campaign-strip';
 export { Illustration, illustrationNames, type IllustrationName } from './illustration';
 export { useTokens } from '@/theme/theme';
+export { Button, Checkbox, FieldFrame, IconButton, MenuDivider, MenuItem, MenuPanel, PressableScale, Radio, SegmentedControl, SegmentedTabs, SelectField, Switch, Textarea, TextField, variantStyle, type ButtonVariant } from './controls';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Text
@@ -74,36 +75,6 @@ export function AppHeader({ title, subtitle, onBack, right, large = false }: { t
   </View>;
 }
 
-/** Round 48 pt icon-only button for headers and toolbars. Optional `badge` shows a count dot (e.g. unread). */
-export function IconButton({ icon, onPress, accessibilityLabel, color, badge, style, disabled = false }: { icon: IconName; onPress?: () => void; accessibilityLabel: string; color?: string; badge?: string; style?: StyleProp<ViewStyle>; disabled?: boolean }) {
-  const tokens = useTokens();
-  return <PressableScale scaleTo={0.92} accessibilityRole="button" accessibilityLabel={badge ? `${accessibilityLabel}, ${badge}` : accessibilityLabel} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} containerStyle={style}
-    style={({ pressed }) => ({ width: touchTarget, height: touchTarget, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? tokens.muted : 'transparent', opacity: disabled ? 0.4 : 1 })}>
-    <Icon name={icon} size={24} color={color ?? tokens.foreground} />
-    {badge ? <View style={{ position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: radius.full, backgroundColor: tokens.primary, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: tokens.primaryForeground, fontFamily: fontFamily.title, fontSize: 11, lineHeight: 14, fontVariant: ['tabular-nums'] }}>{badge}</Text></View> : null}
-  </PressableScale>;
-}
-
-/**
- * Pressable that eases down to `scaleTo` while held (90 ms in, 120 ms out) — the press feedback for buttons,
- * tiles and cards. No scale when reduce motion is on. `haptic` adds a selection tick on press (native only).
- * `containerStyle` styles the animated wrapper (use it for `flex: 1` in rows); `style` styles the pressable.
- */
-export function PressableScale({ containerStyle, scaleTo = 0.97, haptic = false, onPress, onPressIn, onPressOut, disabled, ...props }: PressableProps & { containerStyle?: StyleProp<ViewStyle>; scaleTo?: number; haptic?: boolean }) {
-  const reducedMotion = useReducedMotion();
-  const [scale] = useState(() => new Animated.Value(1));
-  const animate = (toValue: number) => {
-    if (reducedMotion) return;
-    Animated.timing(scale, { toValue, duration: toValue === 1 ? motion.exit : 90, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
-  };
-  return <Animated.View style={[containerStyle, { transform: [{ scale }] }]}>
-    <Pressable {...props} disabled={disabled}
-      onPressIn={(event) => { animate(scaleTo); onPressIn?.(event); }}
-      onPressOut={(event) => { animate(1); onPressOut?.(event); }}
-      onPress={(event) => { if (haptic && Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress?.(event); }} />
-  </Animated.View>;
-}
-
 /** Section title with an optional trailing link ("See all"), 48 pt tall. Use above lists, strips and grids. */
 export function SectionHeader({ title, actionLabel, onAction }: { title: string; actionLabel?: string; onAction?: () => void }) {
   const tokens = useTokens();
@@ -131,54 +102,6 @@ export function Divider({ inset = 0 }: { inset?: number }) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // Controls
-
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
-
-/**
- * 48 pt button (`size="sm"`: 40 pt visual + 4 pt hit slop, for inline row actions such as "Buy again").
- * Eases to 98% while pressed. Destructive only inside a confirm sheet.
- */
-export function Button({ title, onPress, variant = 'primary', loading = false, disabled = false, accessibilityLabel, icon, size = 'md' }: { title: string; onPress?: () => void; variant?: ButtonVariant; loading?: boolean; disabled?: boolean; accessibilityLabel?: string; icon?: IconName; size?: 'md' | 'sm' }) {
-  const tokens = useTokens();
-  const small = size === 'sm';
-  const palette = {
-    primary: { backgroundColor: tokens.primary, pressed: withAlpha(tokens.primary, 0.86), color: tokens.primaryForeground, borderColor: tokens.primary },
-    secondary: { backgroundColor: 'transparent', pressed: tokens.muted, color: tokens.foreground, borderColor: tokens.input },
-    ghost: { backgroundColor: 'transparent', pressed: withAlpha(tokens.primary, 0.1), color: tokens.primary, borderColor: 'transparent' },
-    destructive: { backgroundColor: tokens.destructive, pressed: withAlpha(tokens.destructive, 0.86), color: tokens.destructiveForeground, borderColor: tokens.destructive },
-  }[variant];
-  const inactive = disabled || loading;
-  return <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled: inactive, busy: loading }} disabled={inactive} onPress={onPress} hitSlop={small ? 4 : undefined}
-    style={({ pressed }) => ({ minHeight: small ? 40 : touchTarget, paddingHorizontal: small ? 14 : 20, borderRadius: radius.md, borderWidth: 1, borderColor: palette.borderColor, backgroundColor: pressed ? palette.pressed : palette.backgroundColor, flexDirection: 'row', gap: small ? 6 : 8, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 })}>
-    {loading ? <ActivityIndicator color={palette.color} /> : icon ? <Icon name={icon} size={small ? 16 : 20} color={palette.color} /> : null}
-    <Text numberOfLines={1} style={{ color: palette.color, fontFamily: fontFamily.title, fontSize: small ? 14 : 16, lineHeight: small ? 20 : 22 }}>{title}</Text>
-  </PressableScale>;
-}
-
-/**
- * Labelled input. The border and focus ring live on a wrapper (1 pt `input` border; focused = `ring` colour plus a
- * 1 pt outer ring = 2 pt, no layout shift), so web shows no browser outline. `trailing` sits inside on the right
- * (e.g. a show-password toggle, 48 pt). `style` still styles the inner `TextInput` (e.g. `minHeight` for multiline).
- */
-export function TextField({ label, error, hint, trailing, ...props }: TextInputProps & { label: string; error?: string; hint?: string; trailing?: ReactNode }) {
-  const tokens = useTokens();
-  const [focused, setFocused] = useState(false);
-  const ringColor = error ? tokens.destructive : focused ? tokens.ring : null;
-  return <View style={{ gap: 6 }}>
-    <Text style={[type.small, { color: tokens.foreground, fontWeight: '500' }]}>{label}</Text>
-    <View style={{ minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: ringColor ?? tokens.input, borderRadius: radius.md, backgroundColor: tokens.card, boxShadow: ringColor ? `0 0 0 1px ${ringColor}` : undefined, opacity: props.editable === false ? 0.6 : 1 }}>
-      <TextInput placeholderTextColor={tokens.mutedForeground} {...props} accessibilityLabel={props.accessibilityLabel ?? label} accessibilityHint={error ?? hint ?? props.accessibilityHint}
-        onFocus={(event) => { setFocused(true); props.onFocus?.(event); }} onBlur={(event) => { setFocused(false); props.onBlur?.(event); }}
-        style={[{ flex: 1, alignSelf: 'stretch', minHeight: touchTarget - 2, paddingHorizontal: 12, color: tokens.foreground, fontSize: 16, borderWidth: 0 }, Platform.OS === 'web' ? webNoOutline : null, props.style]} />
-      {trailing ? <View style={{ width: touchTarget, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' }}>{trailing}</View> : null}
-    </View>
-    {error ? <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}><Icon name="CircleExclamationPoint" size={16} color={tokens.destructive} /><Text accessibilityRole="alert" style={[type.small, { color: tokens.destructive, flex: 1 }]}>{error}</Text></View>
-      : hint ? <Text style={[type.small, { color: tokens.mutedForeground }]}>{hint}</Text> : null}
-  </View>;
-}
-
-/** react-native-web accepts `outlineStyle`; the RN types do not list it. */
-const webNoOutline = { outlineStyle: 'none', outlineWidth: 0 } as unknown as TextStyle;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Money — the signature (DESIGN.md §1: ledger numerals)
@@ -428,8 +351,8 @@ export function OfflineBanner({ visible = true }: { visible?: boolean }) {
 
 export function QuantityStepper({ value, onChange, min = 1, max = 99 }: { value: number; onChange: (value: number) => void; min?: number; max?: number }) {
   const tokens = useTokens();
-  const step = (label: string, icon: IconName, disabled: boolean, next: number) => <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={() => onChange(next)}
-    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: tokens.input, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? tokens.muted : 'transparent', opacity: disabled ? 0.4 : 1 })}><Icon name={icon} size={18} color={tokens.foreground} /></Pressable>;
+  const step = (label: string, icon: IconName, disabled: boolean, next: number) => <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={() => onChange(next)}
+    style={({ pressed }) => ({ width: 44, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: pressed ? tokens.controlBorderHover : tokens.controlBorder, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? tokens.muted : tokens.field, boxShadow: pressed ? undefined : tokens.shadowXs, opacity: disabled ? 0.5 : 1 })}><Icon name={icon} size={18} color={tokens.foreground} /></PressableScale>;
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
     {step('Decrease quantity', 'Minus', value <= min, Math.max(min, value - 1))}
     <Text accessibilityLabel={`Quantity ${value}`} style={{ color: tokens.foreground, minWidth: 32, textAlign: 'center', fontFamily: fontFamily.money, fontSize: 16, fontVariant: ['tabular-nums'] }}>{value}</Text>
@@ -437,27 +360,19 @@ export function QuantityStepper({ value, onChange, min = 1, max = 99 }: { value:
   </View>;
 }
 
-/** Horizontal filter tabs. A selected tab that is off screen (e.g. opened from a link) is scrolled into view. */
-export function SegmentedTabs({ items, selected, onChange }: { items: { key: string; label: string; count?: number }[]; selected: string; onChange: (key: string) => void }) {
-  const tokens = useTokens();
-  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const view = useRef({ width: 0, offset: 0, tabs: new Map<string, { x: number; width: number }>() });
-  const reveal = (key: string) => {
-    const { width, offset, tabs } = view.current;
-    const tab = tabs.get(key);
-    if (!tab || !width || (tab.x >= offset && tab.x + tab.width <= offset + width)) return;
-    scroller.current?.scrollTo({ x: Math.max(0, tab.x - 24), animated: false });
-  };
-  useEffect(() => { reveal(selected); }, [selected]);
-  return <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }} accessibilityRole="tablist" scrollEventThrottle={32}
-    onScroll={(event) => { view.current.offset = event.nativeEvent.contentOffset.x; }}
-    onLayout={(event) => { view.current.width = event.nativeEvent.layout.width; reveal(selected); }}>{items.map((item) => {
-    const active = selected === item.key;
-    return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: active }} hitSlop={{ top: 4, bottom: 4 }} onPress={() => onChange(item.key)}
-      onLayout={(event) => { const { x, width } = event.nativeEvent.layout; view.current.tabs.set(item.key, { x, width }); if (active) reveal(item.key); }}
-      style={({ pressed }) => ({ minHeight: 40, paddingHorizontal: 14, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderWidth: 1, borderColor: active ? tokens.primary : tokens.border, backgroundColor: active ? tokens.primary : pressed ? tokens.muted : 'transparent' })}>
-      <Text style={[type.small, { color: active ? tokens.primaryForeground : tokens.foreground, fontWeight: active ? '600' : '400' }]}>{item.label}</Text>
-      {item.count !== undefined ? <Text style={[type.caption, { color: active ? tokens.primaryForeground : tokens.mutedForeground, fontVariant: ['tabular-nums'] }]}>{item.count}</Text> : null}
-    </Pressable>;
-  })}</ScrollView>;
+/**
+ * Picker / action menu in a bottom sheet (follows the app theme): the options sit in a `MenuPanel` (radius md,
+ * 48 pt rows, trailing check on the selected one). `destructive` options go last, after a divider. Picking closes it.
+ */
+export function PickerSheet({ visible, title, onClose, options, value, onSelect }: { visible: boolean; title: string; onClose: () => void; options: { value: string; label: string; icon?: IconName; destructive?: boolean }[]; value?: string; onSelect: (value: string) => void }) {
+  const regular = options.filter((option) => !option.destructive);
+  const destructive = options.filter((option) => option.destructive);
+  const pick = (next: string) => { onSelect(next); onClose(); };
+  return <BottomSheet visible={visible} title={title} onClose={onClose}>
+    <MenuPanel>
+      {regular.map((option) => <MenuItem key={option.value} label={option.label} icon={option.icon} selected={option.value === value} onPress={() => pick(option.value)} />)}
+      {destructive.length ? <MenuDivider /> : null}
+      {destructive.map((option) => <MenuItem key={option.value} label={option.label} icon={option.icon} destructive onPress={() => pick(option.value)} />)}
+    </MenuPanel>
+  </BottomSheet>;
 }

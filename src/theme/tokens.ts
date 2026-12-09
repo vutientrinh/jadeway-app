@@ -34,8 +34,24 @@ export const lightTokens = {
   statusCompleted: '#217541',
   statusFailed: '#ba2b28',
   statusRefunded: '#754481',
+  /** DESIGN.md §4.1 controls v3: input / select / secondary-button fill. */
+  field: '#ffffff',
+  /** Resting border of secondary buttons and segmented controls. */
+  controlBorder: '#c3d0d1',
+  /** Resting border of inputs, selects and textareas (2.1:1 on `field`). */
+  fieldBorder: '#a3b4b5',
+  controlBorderHover: '#798a8c',
+  primaryHover: '#005b59',
+  /** Pressed fill of the primary button (replaces hover on touch). */
+  primaryActive: '#004f4d',
+  /** `primary` 10% over `field`: soft button / selected tab fill. */
+  primarySoft: '#e6f0f0',
+  /** `ring` glow alpha for focus (35% light, 45% dark); the same alpha is used for the error glow. */
+  focusAlpha: 0.35,
+  /** Resting lift of fields and secondary buttons; dark has none. */
+  shadowXs: '0 1px 2px rgba(19, 33, 36, 0.08)',
   /** @deprecated use `radius.md` (or `radius.lg` for cards). Kept so existing screens keep compiling. */
-  radius: 8,
+  radius: 10,
 };
 
 export type ThemeTokens = typeof lightTokens;
@@ -67,11 +83,20 @@ export const darkTokens: ThemeTokens = {
   statusCompleted: '#75ca8e',
   statusFailed: '#f3827a',
   statusRefunded: '#c89cd2',
-  radius: 8,
+  field: '#101a1c',
+  controlBorder: '#3b4a4d',
+  fieldBorder: '#46575a',
+  controlBorderHover: '#5f6f72',
+  primaryHover: '#78d4cc',
+  primaryActive: '#4ab8af',
+  primarySoft: '#182c2c',
+  focusAlpha: 0.45,
+  shadowXs: '0 0 0 0 transparent',
+  radius: 10,
 };
 
-/** Radius by hierarchy: sm = chips/badges, md = buttons/inputs, lg = cards/sheets/images, full = avatars/pills. */
-export const radius = { sm: 4, md: 8, lg: 14, full: 999 } as const;
+/** Radius by hierarchy (v3): sm 6 = badges/checkboxes/menu items, md 10 = buttons/inputs/menus, lg 16 = cards/sheets/images, full = avatars/pills. */
+export const radius = { sm: 6, md: 10, lg: 16, full: 999 } as const;
 
 /** 4-based spacing scale. */
 export const space = { 0: 0, 0.5: 2, 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48, 16: 64 } as const;
@@ -105,7 +130,7 @@ export const type: Record<TypeToken, TextStyle> = {
 };
 
 /** Motion durations in ms (DESIGN.md §5). */
-export const motion = { enter: 180, exit: 120, sheet: 300, celebrate: 400 } as const;
+export const motion = { enter: 180, exit: 120, sheet: 300, celebrate: 400, /** sliding indicator (segmented control) */ indicator: 200 } as const;
 
 /**
  * Elevation: 0 = border only (default), 1 = popover/menu, 2 = sheet/dialog. Dark mode has no shadows.
@@ -115,6 +140,14 @@ export function elevation(level: 0 | 1 | 2, scheme: 'light' | 'dark'): ViewStyle
   return level === 1
     ? { boxShadow: '0 4px 16px rgba(19, 33, 36, 0.10)' }
     : { boxShadow: '0 12px 32px rgba(19, 33, 36, 0.16)' };
+}
+
+/**
+ * Focus / error glow (DESIGN.md §4.1 v3.2): a soft 4 px blur along the border, 0 spread, never a solid band.
+ * `boxShadow` is used (not `elevation`), so Android draws no grey drop shadow.
+ */
+export function glow(color: string, tokens: ThemeTokens): string {
+  return `0 0 4px ${withAlpha(color, tokens.focusAlpha)}`;
 }
 
 /** sRGB mix of two `#rrggbb` colours: `weight` of `first`, the rest `second`. */

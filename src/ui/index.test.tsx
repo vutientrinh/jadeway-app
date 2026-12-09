@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import TabLayout from '../../app/(tabs)/_layout';
 import { BottomBar, Button, CatalogImage, EmptyState, Icon, IconButton, ListItem, Money, OtpInput, Screen, SectionHeader, SegmentedTabs, Skeleton, StatusBadge, TextField } from './index';
 import { PasswordStrength } from './auth';
+import { lightTokens } from '@/theme/tokens';
 
 describe('Money (ledger numerals)', () => {
   it('formats decimal money exactly with Vietnamese grouping and the mark after the number', async () => {
@@ -123,7 +124,7 @@ describe('TASK-027 F1 kit additions', () => {
   it('Skeleton aspectRatio drops the fixed height (real square on web)', async () => {
     const view = await render(<Skeleton aspectRatio={1} rounded="lg" />);
     const style = StyleSheet.flatten(view.getByLabelText('Loading').props.style);
-    expect(style).toMatchObject({ width: '100%', aspectRatio: 1, borderRadius: 14 });
+    expect(style).toMatchObject({ width: '100%', aspectRatio: 1, borderRadius: 16 });
     expect(style.height).toBeUndefined();
   });
 
@@ -159,13 +160,15 @@ describe('TASK-027 F1 kit additions', () => {
     expect(view.getByText('Body')).toBeTruthy();
   });
 
-  it('TextField moves the focus ring to its wrapper', async () => {
+  it('TextField focus = ring border + soft glow on the wrapper, never a second border', async () => {
     const view = await render(<TextField label="Phone number" />);
     const input = view.getByLabelText('Phone number');
     const wrapper = () => StyleSheet.flatten(view.getByLabelText('Phone number').parent?.props.style);
-    expect(wrapper().boxShadow).toBeUndefined();
+    expect(wrapper()).toMatchObject({ borderWidth: 1, borderColor: lightTokens.fieldBorder, backgroundColor: lightTokens.field });
+    expect(wrapper().boxShadow).toBe(lightTokens.shadowXs);
     await fireEvent(input, 'focus');
-    expect(wrapper().boxShadow).toContain('0 0 0 1px');
+    expect(wrapper().borderColor).toBe(lightTokens.ring);
+    expect(wrapper().boxShadow).toContain('0 0 4px rgba(0, 131, 132, 0.35)');
     expect(StyleSheet.flatten(input.props.style).borderWidth).toBe(0);
   });
 });

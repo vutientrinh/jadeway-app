@@ -23,3 +23,22 @@ function mockLucideModule() {
 
 jest.mock('lucide-react-native/icons', () => mockLucideModule());
 jest.mock('lucide-react-native', () => mockLucideModule());
+
+// `@/ui/reanimated` (the controls' only Reanimated import) is replaced because Reanimated needs its native runtime, which Jest does not have. This stand-in keeps the API the app uses:
+// shared values are `{ value }` boxes, `withTiming` returns its target at once, `useAnimatedStyle` runs the updater
+// once, and `Animated.View/Text` are the plain RN components. `useReducedMotion` is false.
+jest.mock('@/ui/reanimated', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const RN = jest.requireActual<typeof import('react-native')>('react-native');
+  const Reanimated = { View: RN.View, Text: RN.Text, ScrollView: RN.ScrollView, createAnimatedComponent: (component: unknown) => component };
+  return {
+    __esModule: true,
+    Reanimated,
+    Easing: { bezier: () => (value: number) => value },
+    useSharedValue: (initial: unknown) => React.useRef({ value: initial, get() { return this.value; }, set(next: unknown) { this.value = next; } }).current,
+    useAnimatedStyle: (updater: () => object) => updater(),
+    useReducedMotion: () => false,
+    withTiming: (target: unknown) => target,
+    interpolateColor: (_value: number, _input: number[], output: string[]) => output[0],
+  };
+});

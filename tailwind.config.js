@@ -3,6 +3,7 @@ const color = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 const names = [
   'background', 'foreground', 'card', 'card-foreground', 'surface-raised', 'muted', 'muted-foreground', 'border', 'input',
   'primary', 'primary-foreground', 'ring', 'deal', 'deal-muted', 'success', 'warning', 'destructive', 'destructive-foreground',
+  'field', 'control-border', 'field-border', 'control-border-hover', 'primary-hover', 'primary-active', 'primary-soft',
   'status-pending', 'status-processing', 'status-completed', 'status-failed', 'status-refunded',
 ];
 
@@ -14,7 +15,7 @@ module.exports = {
   theme: {
     extend: {
       colors: Object.fromEntries(names.map((name) => [name, color(name)])),
-      borderRadius: { sm: '4px', md: '8px', lg: '14px', card: '14px', full: '9999px' },
+      borderRadius: { sm: '6px', md: '10px', lg: '16px', card: '16px', full: '9999px' },
       spacing: { safe: '16px' },
       fontFamily: {
         display: ['BeVietnamPro_700Bold'],

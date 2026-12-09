@@ -28,6 +28,13 @@
     --status-completed: 33 117 65;
     --status-failed: 186 43 40;
     --status-refunded: 117 68 129;
+    --field: 255 255 255;
+    --control-border: 195 208 209;
+    --field-border: 163 180 181;
+    --control-border-hover: 121 138 140;
+    --primary-hover: 0 91 89;
+    --primary-active: 0 79 77;
+    --primary-soft: 230 240 240;
   }
   .dark {
     --background: 12 20 22;
@@ -53,5 +60,12 @@
     --status-completed: 117 202 142;
     --status-failed: 243 130 122;
     --status-refunded: 200 156 210;
+    --field: 16 26 28;
+    --control-border: 59 74 77;
+    --field-border: 70 87 90;
+    --control-border-hover: 95 111 114;
+    --primary-hover: 120 212 204;
+    --primary-active: 74 184 175;
+    --primary-soft: 24 44 44;
   }
 }

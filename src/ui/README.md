@@ -7,9 +7,9 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 
 | Export | What |
 |---|---|
-| `useTokens()` | Colour tokens for the active scheme: `background card surfaceRaised muted foreground mutedForeground border input primary primaryForeground ring deal dealMuted success warning destructive destructiveForeground scrim statusPending/Processing/Completed/Failed/Refunded` |
+| `useTokens()` | Colour tokens for the active scheme (controls v3 adds `field controlBorder fieldBorder controlBorderHover primaryHover primaryActive primarySoft shadowXs focusAlpha`; `glow(color, tokens)` = focus/error shadow): `background card surfaceRaised muted foreground mutedForeground border input primary primaryForeground ring deal dealMuted success warning destructive destructiveForeground scrim statusPending/Processing/Completed/Failed/Refunded` |
 | `withAlpha(token, 0.1)` | 10% tints (selected rows, status chips) |
-| `radius` | `sm 4` chips/badges · `md 8` buttons/inputs · `lg 14` cards/sheets/images · `full` pills/avatars (`tokens.radius` is deprecated = 8) |
+| `radius` | `sm 6` badges/checkboxes/menu items · `md 10` buttons/inputs/menus · `lg 16` cards/sheets/images · `full` pills/avatars (`tokens.radius` is deprecated = 10) |
 | `type` | `display h1 h2 h3 body small caption` text styles (Be Vietnam Pro on display/titles/caption, platform font on body). Don't add `fontWeight` to a Be Vietnam Pro style |
 | `fontFamily` | `display` (700) · `title` (600) · `money` (600) · `medium` (500) · `mono` |
 | `space`, `touchTarget` (48), `motion`, `elevation(level, scheme)` | spacing scale, min target, durations, shadow (none in dark) |
@@ -26,11 +26,14 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 | `Screen` | `children`, `topBar` (a `BrandBar`: rendered first, paints the top inset so the `top` edge is dropped; then `OfflineBanner`, then content), `refreshing`, `onRefresh`, `scroll` (default true), `style`, `edges` (safe-area edges, default all). With a `BottomBar` inside, pass `edges={['top', 'left', 'right']}`, or keep the bar a sibling of `Screen`, so the bottom inset is applied once. Renders `OfflineBanner` first (driven by `useOnline()`), so screens must not add their own |
 | `BrandBar` | `onHome` (default `router.navigate('/')`), `right` (default: bell with unread badge, signed-in only). Solid `primary` bar, 44 pt + safe-area inset: inverted `BrandMark` (`tone="onPrimary"`) + name, a "Demo" pill when `isDemoBackend()` (API on :4010). **Tab roots only**: `<Screen topBar={<BrandBar />}>`; never on pushed screens |
 | `AppHeader` | `title`, `subtitle`, `onBack` (handler, or `true` = back / Home), `right` (`IconButton`s), **`large`** (h1, no divider: tab roots Home/Wallet/Cart/Me, plus My orders). Pushed screens use the compact default (back + h3 + divider) |
-| `IconButton` | `icon`, `accessibilityLabel`, `onPress`, `badge`, `color`, `style`. Round 48 pt, scales on press. Header/toolbar actions |
+| `IconButton` | `icon`, `accessibilityLabel`, `onPress`, `badge`, `color`, `style`, `variant` (`ghost` default · `secondary soft primary destructive`). Square 48 pt, radius md, scales on press. Header/toolbar actions |
 | `PressableScale` | `Pressable` props + `scaleTo` (0.97), `haptic`, `containerStyle` (wrapper, e.g. `flex: 1`). Press feedback for tiles/cards; no scale with reduce motion |
 | `SectionHeader` | `title`, `actionLabel`, `onAction` ("See all" link, 48 pt) |
-| `Button` | `title`, `onPress`, `variant` (`primary secondary ghost destructive`), `icon`, `loading`, `disabled`, `size` (`md` 48 pt · `sm` 40 pt + hit slop, inline row actions). Scales to 98% on press. Destructive only inside a confirm sheet |
-| `TextField` | `label`, `error`, `hint`, `trailing`, plus `TextInputProps`. Border + focus ring sit on a wrapper (1 pt `ring` border + 1 pt outer ring), no browser outline on web; `style` styles the inner input |
+| `Button` | `title`, `onPress`, `variant` (`primary secondary soft ghost destructive link`), `icon`, `loading`, `disabled`, `size` (`md` 48 pt · `sm` 40 pt + hit slop). Pressed = darker fill + scale 0.98 (primary also a light haptic); disabled 50%. Destructive only inside a confirm sheet. Keyboard focus (web) = glow |
+| `TextField` / `Textarea` / `SelectField` | `label`, `error`, `hint`, `leading`, `trailing`, plus `TextInputProps` (`SelectField`: `value`, `placeholder`, `onPress`, `open`). One field chrome (`FieldFrame`): `field` fill, `fieldBorder`; focus = `ring` border + 4 px glow; error = `destructive` border + same glow; never a second border. Read-only/disabled = `muted` |
+| `SegmentedControl` (alias `SegmentedTabs`) | `items` `{key,label,count?}`, `selected`, `onChange`, `label`. `muted` track, one `field` pill that slides (Reanimated, 200 ms, `(.2,0,0,1)`; instant on first layout and with reduce motion) |
+| `Checkbox` / `Radio` / `Switch` | `checked`+`onChange` / `selected`+`onSelect` / `value`+`onValueChange`, `label`, `disabled`; 18 pt / 18 pt / 36×20 visual in a 48 pt row |
+| `MenuPanel`, `MenuItem`, `MenuDivider`, `PickerSheet` | Menu panel radius md, 48 pt items (`selected` check, `checked` multi, `destructive` last). `PickerSheet` = options in a `BottomSheet`, follows the app theme |
 | `CatalogImage` | `uri`, `size` (fixed square) or `fill` (square at parent width), `rounded` (lg), `accessibilityLabel`. Muted plate; data-SVG, bitmap or ImageOff placeholder |
 | `BottomBar` | `action` `{ title, onPress, disabled, loading, icon }`, `amount` + `label` ("Total") + `caption`, or `children` for a custom left side; `secondaryAction`; `onHeight`. Absolute, card surface, hairline top, bottom = max(safe-area, 12) |
 | `PasswordToggle` | `visible`, `onToggle`, for `TextField trailing` |
@@ -43,7 +46,7 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 | `Divider`, `Skeleton` (`width`/`height`, or `aspectRatio` for a real square on web; `rounded` radius key; pulses in sync, static with reduce motion), `EmptyState`, `ErrorState` (see Brand and artwork) | |
 | `BottomSheet` | `visible`, `title`, `onClose`; elevation 2, fades when reduce motion is on |
 | `Toast` | `visible`, `message`, `icon`, `actionLabel`, `onAction`, `onDismiss`. Slides up + fades in (180 ms) |
-| `OfflineBanner`, `QuantityStepper`, `SegmentedTabs`, `Icon` (`name`: typed Lucide name) | |
+| `OfflineBanner`, `QuantityStepper`, `Icon` (`name`: typed Lucide name) | |
 
 ## Brand and artwork (TASK-029)
 
@@ -60,3 +63,8 @@ Everything is exported from `@/ui`. Components read colours through `useTokens()
 ## Tests
 
 `jest.setup.tsx` mocks `lucide-react-native` globally: every icon renders `<View testID="icon-<Name>" />`. Don't add a local `jest.mock('@/ui/icon')`.
+
+
+## Controls preview
+
+`/dev/controls` (dev builds only; redirects home in production) lists every control in every state, with a theme toggle. Controls live in `controls.tsx`; Jest replaces Reanimated for them through `@/ui/reanimated` (see `jest.setup.tsx`).
