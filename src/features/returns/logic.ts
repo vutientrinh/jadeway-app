@@ -44,11 +44,14 @@ export function refundTotal(lines: { orderItemId: string; unitPrice: string; max
   return lines.reduce((sum, line) => sum.plus(new BigJs(line.unitPrice).times(Math.min(quantities[line.orderItemId] ?? 0, line.maxQuantity))), new BigJs(0)).toFixed(0);
 }
 
-export function canSubmitReturn(input: { items: unknown[]; reason?: ReturnReason; comment: string; photos: string[] }): boolean {
-  return input.items.length > 0 && Boolean(input.reason) && (input.reason !== 'OTHER' || input.comment.trim().length > 0) && input.photos.length <= maxReturnPhotos;
+export function canSubmitReturn(input: { items: unknown[]; reason?: ReturnReason; comment: string; photos: unknown[]; photosBusy?: boolean; photosFailed?: boolean }): boolean {
+  return input.items.length > 0 && Boolean(input.reason) && (input.reason !== 'OTHER' || input.comment.trim().length > 0) && input.photos.length <= maxReturnPhotos && !input.photosBusy && !input.photosFailed;
 }
 
 /** File name (not the whole local path) goes to the API; the mock stores names. */
+/** The address to show a read photo from: `url` of a private file, or the string older mocks return. */
+export const photoUrl = (photo: { url: string } | string) => (typeof photo === 'string' ? photo : photo.url);
+
 export const photoName = (uri: string) => decodeURIComponent(uri.split(/[\\/]/).pop()?.split('?')[0] || 'photo.jpg');
 
 /** order id → its most recent return (the list is newest first). */

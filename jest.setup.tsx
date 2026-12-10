@@ -42,3 +42,14 @@ jest.mock('@/ui/reanimated', () => {
     interpolateColor: (_value: number, _input: number[], output: string[]) => output[0],
   };
 });
+
+// `expo-video` needs its native module. The stand-in keeps the API the PDP uses: a player that records `play`, and a view that renders a plain View.
+jest.mock('expo-video', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const player = { play: jest.fn(), pause: jest.fn(), loop: false };
+  return { __esModule: true, useVideoPlayer: (_source: unknown, setup?: (instance: typeof player) => void) => { setup?.(player); return player; }, VideoView: (props: { testID?: string }) => React.createElement(View, { testID: props.testID ?? 'video-view' }), __player: player };
+});
+
+// `expo-image-picker` needs its native module; tests that pick photos set `launchImageLibraryAsync`'s result themselves.
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn(), requestMediaLibraryPermissionsAsync: jest.fn() }));

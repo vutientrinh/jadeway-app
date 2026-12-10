@@ -1,12 +1,15 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { uploadFile } from '@/lib/uploads';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { ReturnDetail } from '@web/features/commerce/types';
+import type { ReturnDetail } from './api';
 import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
 import { NewReturnScreen, ReturnDetailScreen } from './screens';
 
 jest.mock('./api', () => ({
   useCancelReturn: jest.fn(), useCreateReturn: jest.fn(), useEscalateReturn: jest.fn(), useReturn: jest.fn(), useReturnMessage: jest.fn(), useReturnable: jest.fn(),
 }));
+jest.mock('@/lib/uploads', () => ({ uploadFile: jest.fn() }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), useRouter: jest.fn() }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn(() => Promise.resolve()), notificationAsync: jest.fn(() => Promise.resolve()), NotificationFeedbackType: { Success: 'success' } }));
 jest.mock('expo-camera', () => ({ CameraView: 'CameraView', useCameraPermissions: () => [{ granted: false }, jest.fn()] }));
@@ -32,6 +35,15 @@ describe('ReturnDetailScreen', () => {
     expect(screen.getByText('Waiting for the seller')).toBeTruthy();
     expect(screen.getByText('Withdraw request')).toBeTruthy();
     expect(screen.queryByText('Ask support to review')).toBeNull();
+  });
+  it('shows the evidence photos from the private-file urls (and still reads plain strings)', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'r1' } as never);
+    const file = (url: string) => ({ objectKey: 'return-evidence/a', name: 'a.jpg', contentType: 'image/jpeg', size: 10, url, expiresAt: '2026-12-10T10:00:00Z' });
+    jest.mocked(useReturn).mockReturnValue({ data: detail({ photos: [file('http://x/api/_mock/uploads/u1'), 'http://x/legacy.jpg'] }), isLoading: false, isError: false } as never);
+    const screen = await render(<ReturnDetailScreen />);
+    expect(screen.getByText('2 photos attached')).toBeTruthy();
+    expect(screen.getByLabelText('Return photo 1').props.source).toEqual({ uri: 'http://x/api/_mock/uploads/u1' });
+    expect(screen.getByLabelText('Return photo 2').props.source).toEqual({ uri: 'http://x/legacy.jpg' });
   });
   it('shows the seller reason and the escalate action after a rejection', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'r1' } as never);
@@ -59,5 +71,24 @@ describe('NewReturnScreen', () => {
     await fireEvent.press(screen.getByLabelText('Increase quantity'));
     await fireEvent.press(screen.getByText('Arrived damaged'));
     expect(screen.getByRole('button', { name: 'Send return' }).props.accessibilityState?.disabled).toBeFalsy();
+  });
+  it('uploads picked photos first and sends their references; waits while one is still uploading', async () => {
+    jest.mocked(useLocalSearchParams).mockReturnValue({ order: 'o1' } as never);
+    jest.mocked(useReturnable).mockReturnValue(returnable({}) as never);
+    const create = { ...idle, mutateAsync: jest.fn(async () => ({ id: 'r9' })) };
+    jest.mocked(useCreateReturn).mockReturnValue(create as never);
+    let finish: (value: { uploadId: string; previewUrl: string }) => void = () => undefined;
+    jest.mocked(uploadFile).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    jest.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///a.jpg', fileName: 'a.jpg', mimeType: 'image/jpeg', fileSize: 1000 }] } as never);
+    const screen = await render(<NewReturnScreen />);
+    await fireEvent.press(screen.getByLabelText('Increase quantity'));
+    await fireEvent.press(screen.getByText('Arrived damaged'));
+    await fireEvent.press(screen.getByLabelText('Choose photos from library'));
+    expect(await screen.findByLabelText('Uploading photo 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send return' }).props.accessibilityState?.disabled).toBeTruthy();
+    await act(async () => { finish({ uploadId: 'u1', previewUrl: '' }); });
+    expect(screen.getByRole('button', { name: 'Send return' }).props.accessibilityState?.disabled).toBeFalsy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Send return' }));
+    expect(create.mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ photos: [{ uploadId: 'u1' }] }));
   });
 });

@@ -1,5 +1,5 @@
 import type { ShopperOrder } from '@web/features/commerce/types';
-import { initialOrderTab, orderHeadline, orderProgress, orderSubtotal, primaryOrderAction } from './logic';
+import { initialOrderTab, orderHeadline, orderProgress, orderSubtotal, primaryOrderAction, receivedLabel } from './logic';
 
 function order(status: ShopperOrder['status'], actions: ShopperOrder['actions']): ShopperOrder {
   return { id: 'o1', orderNumber: 'ORD-1', parentOrderId: 'p1', paymentIntentId: 'pi1', seller: { id: 's1', slug: 'shop', name: 'Shop', location: '', rating: '5' }, status, itemsPreview: [], itemCount: 0, total: '0', createdAt: '2026-01-01T00:00:00.000Z', actions };
@@ -57,5 +57,19 @@ describe('initialOrderTab', () => {
     [['TO_SHIP', 'TO_PAY'], 'TO_SHIP'], ['bogus', 'ALL'], [undefined, 'ALL'], ['', 'ALL'],
   ] as const)('maps %p to %s', (param, expected) => {
     expect(initialOrderTab(param as string | string[] | undefined)).toBe(expected);
+  });
+});
+
+describe('confirm received (G12)', () => {
+  const delivered = (extra: object = {}) => ({ ...order('DELIVERED', ['CONFIRM_RECEIVED', 'TRACK']), ...extra });
+  it('says "Received. Completes on <date>" once confirmed, and only then', () => {
+    expect(receivedLabel(delivered())).toBeUndefined();
+    expect(receivedLabel(delivered({ receivedConfirmedAt: '2026-12-10T08:00:00Z', completesAt: '2026-12-17T00:00:00Z' }))).toMatch(/^Received\. Completes on Dec 1[67], 2026$/);
+    expect(receivedLabel(delivered({ receivedConfirmedAt: '2026-12-10T08:00:00Z' }))).toBe('Received. Completes after the return window');
+    expect(receivedLabel({ ...order('COMPLETED', []), receivedConfirmedAt: '2026-12-10T08:00:00Z' })).toBeUndefined();
+  });
+  it('stops offering Confirm received once it is recorded (the order stays DELIVERED)', () => {
+    expect(primaryOrderAction(delivered())).toBe('CONFIRM_RECEIVED');
+    expect(primaryOrderAction(delivered({ receivedConfirmedAt: '2026-12-10T08:00:00Z' }))).toBe('TRACK');
   });
 });

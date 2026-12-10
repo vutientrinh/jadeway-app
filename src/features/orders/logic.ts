@@ -1,11 +1,24 @@
 import BigJs from 'big.js';
+import { formatDate } from '@/lib/dates';
 import type { OrderAction, OrderDetail, SellerOrderStatus, ShopperOrder } from '@web/features/commerce/types';
 
 export type PrimaryOrderAction = 'PAY' | 'CONFIRM_RECEIVED' | 'TRACK' | 'BUY_AGAIN' | null;
 
-export function primaryOrderAction(order: ShopperOrder): PrimaryOrderAction {
+/**
+ * Confirm received (G12, uploads contract §6): confirming only records `receivedConfirmedAt`; the order stays `DELIVERED`
+ * and the daily job completes it after the return window (`completesAt`). The shared web type does not carry these yet.
+ */
+export type ReceiptFields = { receivedConfirmedAt?: string; completesAt?: string };
+
+/** "Received. Completes on <date>" once the shopper confirmed, the same words as the web; undefined before that. */
+export function receivedLabel(order: Pick<ShopperOrder, 'status'> & ReceiptFields): string | undefined {
+  if (order.status !== 'DELIVERED' || !order.receivedConfirmedAt) return undefined;
+  return order.completesAt ? `Received. Completes on ${formatDate(order.completesAt)}` : 'Received. Completes after the return window';
+}
+
+export function primaryOrderAction(order: ShopperOrder & ReceiptFields): PrimaryOrderAction {
   if (order.actions.includes('PAY')) return 'PAY';
-  if (order.actions.includes('CONFIRM_RECEIVED')) return 'CONFIRM_RECEIVED';
+  if (order.actions.includes('CONFIRM_RECEIVED') && !order.receivedConfirmedAt) return 'CONFIRM_RECEIVED';
   if (order.actions.includes('TRACK')) return 'TRACK';
   if (['COMPLETED', 'CANCELLED', 'REFUNDED', 'RETURNED'].includes(order.status)) return 'BUY_AGAIN';
   return null;

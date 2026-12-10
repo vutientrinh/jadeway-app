@@ -1,16 +1,18 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Alert, Image, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AppHeader, BottomBar, BottomSheet, Button, CatalogImage, Divider, EmptyState, ErrorState, Icon, Money, PressableScale, QuantityStepper, Radio, Screen, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
-import { radius, type } from '@/theme/tokens';
+import { radius, type, withAlpha } from '@/theme/tokens';
 import { formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import type { ReturnReason, ReturnRefundTo } from '@web/features/commerce/types';
+import { useReturnPhotos, type ReturnPhoto } from './photos';
 import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
-import { canSubmitReturn, maxReturnPhotos, photoName, reasonLabel, reasonOptions, refundTotal, returnHeadline, selectedItems, timelineLabel } from './logic';
+import { canSubmitReturn, maxReturnPhotos, photoUrl, reasonLabel, reasonOptions, refundTotal, returnHeadline, selectedItems, timelineLabel } from './logic';
 
 const refundOptions: { value: ReturnRefundTo; label: string; hint: string }[] = [
   { value: 'WALLET', label: 'Jadeway wallet', hint: 'Instant once the seller confirms receipt' },
@@ -64,6 +66,31 @@ function CameraModal({ visible, onClose, onCapture }: { visible: boolean; onClos
   </Modal>;
 }
 
+function AddTile({ icon, label, onPress }: { icon: 'Camera' | 'Image'; label: string; onPress: () => void }) {
+  const colors = useTokens();
+  return <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => ({ width: 72, height: 72, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.controlBorder, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.muted : colors.field })}>
+    <Icon name={icon} size={24} color={colors.mutedForeground} />
+  </PressableScale>;
+}
+
+/** One evidence photo: the picture, a progress bar while it uploads, a retry on failure, and remove. */
+function PhotoTile({ photo, index, onRemove, onRetry }: { photo: ReturnPhoto; index: number; onRemove: () => void; onRetry: () => void }) {
+  const colors = useTokens();
+  return <View style={{ width: 72, height: 72 }}>
+    <Image source={{ uri: photo.uri }} accessibilityLabel={`Photo ${index + 1}`} style={{ width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.muted, opacity: photo.status === 'done' ? 1 : 0.6 }} />
+    {photo.status === 'uploading' ? <View accessibilityRole="progressbar" accessibilityLabel={`Uploading photo ${index + 1}`} accessibilityValue={{ min: 0, max: 100, now: Math.round(photo.progress * 100) }}
+      style={{ position: 'absolute', left: 8, right: 8, bottom: 8, height: 4, borderRadius: radius.full, backgroundColor: colors.border, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(photo.progress * 100)}%`, height: 4, backgroundColor: colors.primary }} />
+    </View> : null}
+    {photo.status === 'error' ? <Pressable accessibilityRole="button" accessibilityLabel={`Retry photo ${index + 1}. ${photo.error ?? ''}`} onPress={onRetry}
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.md, borderWidth: 1, borderColor: colors.destructive, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(colors.background, 0.7) }}>
+      <Icon name="RotateCw" size={22} color={colors.destructive} />
+    </Pressable> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`} hitSlop={12} onPress={onRemove} style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.foreground, alignItems: 'center', justifyContent: 'center' }}><Icon name="X" size={14} color={colors.background} /></Pressable>
+  </View>;
+}
+
 export function NewReturnScreen() {
   const { order: orderId = '' } = useLocalSearchParams<{ order?: string }>();
   const router = useRouter();
@@ -73,7 +100,8 @@ export function NewReturnScreen() {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [reason, setReason] = useState<ReturnReason>();
   const [comment, setComment] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
+  const evidence = useReturnPhotos();
+  const [pickError, setPickError] = useState<string>();
   const [refundTo, setRefundTo] = useState<ReturnRefundTo>('WALLET');
   const [camera, setCamera] = useState(false);
   const [barHeight, setBarHeight] = useState(0);
@@ -82,12 +110,12 @@ export function NewReturnScreen() {
   const data = returnable.data;
   const items = selectedItems(quantities);
   const total = data ? refundTotal(data.items, quantities) : '0';
-  const ready = canSubmitReturn({ items, reason, comment, photos });
+  const ready = canSubmitReturn({ items, reason, comment, photos: evidence.references, photosBusy: evidence.busy, photosFailed: evidence.failed });
   const notFound = returnable.error instanceof ApiError && returnable.error.status === 404;
 
   const submit = async () => {
     if (!reason || !ready) return;
-    const input = { orderId, items, reason, comment: comment.trim() || undefined, photos: photos.map(photoName), refundTo };
+    const input = { orderId, items, reason, comment: comment.trim() || undefined, photos: evidence.references, refundTo };
     const signature = JSON.stringify(input);
     if (keyRef.current.signature !== signature) keyRef.current = { signature, key: createIdempotencyKey() };
     try {
@@ -95,6 +123,17 @@ export function NewReturnScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       router.replace({ pathname: '/returns/[id]', params: { id: created.id } });
     } catch { /* the error line below explains it; the button stays enabled */ }
+  };
+  const pickFromLibrary = async () => {
+    setPickError(undefined);
+    const free = maxReturnPhotos - evidence.photos.length;
+    if (free <= 0) return;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: free, quality: 0.8 });
+      if (result.canceled) return;
+      if (result.assets.length > free) setPickError(`You can add ${free} more photo${free === 1 ? '' : 's'}; the rest were skipped.`);
+      evidence.add(result.assets.map((asset) => ({ uri: asset.uri, name: asset.fileName, type: asset.mimeType, size: asset.fileSize })));
+    } catch { setPickError('Could not open your photos.'); }
   };
   const errorText = create.error instanceof ApiError && (create.error.status === 422 || create.error.status === 409) ? create.error.message : 'Could not send your return. Try again.';
 
@@ -129,15 +168,17 @@ export function NewReturnScreen() {
           <TextField label={reason === 'OTHER' ? 'Tell us more (required)' : 'Comment (optional)'} value={comment} onChangeText={setComment} multiline maxLength={500} placeholder="What went wrong?" style={{ minHeight: 72, textAlignVertical: 'top' }} />
         </Section>
 
-        <Section title={`Photos (${photos.length}/${maxReturnPhotos})`}>
-          <Text style={[type.small, { color: colors.mutedForeground }]}>Photos help the seller decide faster.</Text>
+        <Section title={`Photos (${evidence.photos.length}/${maxReturnPhotos})`}>
+          <Text style={[type.small, { color: colors.mutedForeground }]}>Photos help the seller decide faster. JPG, PNG or WebP, up to 5 MB each.</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-            {photos.map((uri, index) => <View key={`${uri}-${index}`} style={{ width: 72, height: 72 }}>
-              <Image source={{ uri }} accessibilityLabel={`Photo ${index + 1}`} style={{ width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.muted }} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`Remove photo ${index + 1}`} hitSlop={12} onPress={() => setPhotos((current) => current.filter((_, position) => position !== index))} style={{ position: 'absolute', top: -8, right: -8, width: 24, height: 24, borderRadius: radius.full, backgroundColor: colors.foreground, alignItems: 'center', justifyContent: 'center' }}><Icon name="X" size={14} color={colors.background} /></Pressable>
-            </View>)}
-            {photos.length < maxReturnPhotos ? <PressableScale scaleTo={0.98} accessibilityRole="button" accessibilityLabel="Add photo with camera" onPress={() => setCamera(true)} style={({ pressed }) => ({ width: 72, height: 72, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.controlBorder, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? colors.muted : colors.field })}><Icon name="Camera" size={24} color={colors.mutedForeground} /></PressableScale> : null}
+            {evidence.photos.map((photo, index) => <PhotoTile key={photo.id} photo={photo} index={index} onRemove={() => { evidence.remove(photo.id); setPickError(undefined); }} onRetry={() => evidence.retry(photo.id)} />)}
+            {!evidence.full ? <>
+              <AddTile icon="Camera" label="Add photo with camera" onPress={() => setCamera(true)} />
+              <AddTile icon="Image" label="Choose photos from library" onPress={() => void pickFromLibrary()} />
+            </> : null}
           </View>
+          {pickError ? <Text accessibilityRole="alert" style={[type.small, { color: colors.destructive }]}>{pickError}</Text> : null}
+          {evidence.failed ? <Text accessibilityRole="alert" style={[type.small, { color: colors.destructive }]}>{evidence.failureReason ?? 'A photo did not upload.'} Retry or remove it.</Text> : null}
         </Section>
 
         <Section title="Refund to">
@@ -147,7 +188,7 @@ export function NewReturnScreen() {
       </View> : null}
     </ScrollView>
     {data?.eligible ? <BottomBar amount={total} label="Refund" caption={items.length ? undefined : 'Pick at least one item'} action={{ title: 'Send return', onPress: () => void submit(), disabled: !ready, loading: create.isPending }} onHeight={setBarHeight} /> : null}
-    <CameraModal visible={camera} onClose={() => setCamera(false)} onCapture={(uri) => setPhotos((current) => current.length < maxReturnPhotos ? [...current, uri] : current)} />
+    <CameraModal visible={camera} onClose={() => setCamera(false)} onCapture={(uri) => { evidence.add([{ uri, type: 'image/jpeg' }]); setCamera(false); }} />
   </Screen>;
 }
 
@@ -212,7 +253,12 @@ export function ReturnDetailScreen() {
           </View>
           <Text style={[type.small, { color: colors.mutedForeground }]}>Reason: {reasonLabel(detail.reason)} · to {detail.refundTo === 'WALLET' ? 'your wallet' : 'the original payment method'}{detail.refund ? ` · ${detail.refund.status === 'SUCCEEDED' ? 'paid' : 'pending'}` : ''}</Text>
           {detail.comment ? <Text style={[type.small, { color: colors.foreground }]}>“{detail.comment}”</Text> : null}
-          {detail.photos.length ? <Text style={[type.small, { color: colors.mutedForeground }]}>{detail.photos.length} {detail.photos.length === 1 ? 'photo' : 'photos'} attached</Text> : null}
+          {detail.photos.length ? <View style={{ gap: 8 }}>
+            <Text style={[type.small, { color: colors.mutedForeground }]}>{detail.photos.length} {detail.photos.length === 1 ? 'photo' : 'photos'} attached</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {detail.photos.map((photo, index) => <Image key={`${photoUrl(photo)}-${index}`} source={{ uri: photoUrl(photo) }} accessibilityLabel={`Return photo ${index + 1}`} style={{ width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.muted }} />)}
+            </View>
+          </View> : null}
         </Section>
 
         <Section title="Status">

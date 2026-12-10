@@ -16,6 +16,7 @@
 | Returns (TASK-040) | Return request and return detail screens (M-21) |
 | Controls v3 (TASK-050..053) | Same control tokens as web, radius 6/10/16/full; shared Button, fields with soft focus glow, sliding SegmentedControl, Checkbox/Radio/Switch, menus and picker sheet; `/dev/controls` preview (dev only); auth, Me, shopping, wallet, orders and returns screens moved onto them |
 | Motion (TASK-030) | Motion tokens, `Entering` stagger, `Money countUp`, `Bump`, shimmer skeleton, spring sheet, toast exit, tab fade; applied to product grids, order success, wallet balance, statement, top-up success; `BottomBar safeArea` |
+| Uploads + video (TASK-060 C) | Return photos upload first (presign → PUT with progress → `{uploadId}`), pick from camera or library, ≤ 5 × 5 MB; product video is the first PDP slide (poster, play, no autoplay); "Received. Completes on <date>" |
 
 Money is a decimal string (big.js). Payment, checkout and transfer requests send an `Idempotency-Key`.
 Tests: 151 green (24 suites), `tsc` and lint clean, run 2026-12-09.

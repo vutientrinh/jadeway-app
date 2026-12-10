@@ -1,8 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import type { PageResponse, ReturnCreate, ReturnDetail, ReturnSummary, Returnable } from '@web/features/commerce/types';
+import type { PageResponse, ReturnCreate as WebReturnCreate, ReturnDetail as WebReturnDetail, ReturnSummary, Returnable } from '@web/features/commerce/types';
 import { orderKeys } from '@/features/orders/api';
 import { isReturnOpen, returnPollInterval } from './logic';
+
+/** A private evidence photo as the reads return it (uploads contract §4): `url` is short-lived (about 5 minutes). */
+export interface ReturnPhotoFile { objectKey: string; name: string; contentType: string; size: number; url: string; expiresAt: string }
+
+/** The shared web type still says `photos: string[]`; the reads return private-file objects (older mocks: plain strings). */
+export type ReturnDetail = Omit<WebReturnDetail, 'photos'> & { photos: (ReturnPhotoFile | string)[] };
 
 export const returnKeys = {
   all: ['commerce', 'returns'] as const,
@@ -49,6 +55,9 @@ function useReturnMutation<TInput>(execute: (input: TInput) => Promise<ReturnDet
     },
   });
 }
+
+/** The return write takes upload references, not names (uploads contract §4). */
+export type ReturnCreate = Omit<WebReturnCreate, 'photos'> & { photos: { uploadId: string }[] };
 
 export const useCreateReturn = () => useReturnMutation(({ idempotencyKey, ...input }: ReturnCreate & { idempotencyKey: string }) =>
   apiRequest<ReturnDetail>('/me/returns', { method: 'POST', headers: idempotencyHeaders({ 'Idempotency-Key': idempotencyKey }), body: jsonBody(input) }));

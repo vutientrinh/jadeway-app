@@ -11,7 +11,7 @@ import { ApiError } from '@/lib/api';
 import { useBuyAgain, useOrder, useOrderAction, useOrderCounts, useOrders } from './api';
 import { useMyReturns } from '@/features/returns/api';
 import { returnsByOrder } from '@/features/returns/logic';
-import { initialOrderTab, orderHeadline, orderProgress, orderSubtotal, primaryOrderAction, statusLabel, terminalOrderStatuses, type ProgressStep } from './logic';
+import { initialOrderTab, orderHeadline, receivedLabel, type ReceiptFields, orderProgress, orderSubtotal, primaryOrderAction, statusLabel, terminalOrderStatuses, type ProgressStep } from './logic';
 import type { OrderDetail, ShopperOrderTab } from '@web/features/commerce/types';
 
 const tabs: { key: string; label: string; value?: ShopperOrderTab }[] = [
@@ -81,6 +81,7 @@ export function OrdersScreen() {
             </View>
           </Pressable>
           {itemReturn && selected === 'RETURNS' ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, alignItems: 'flex-end' }}><Button title="View return" variant="secondary" onPress={() => router.push({ pathname: '/returns/[id]', params: { id: itemReturn.id } })} /></View> : null}
+          {receivedLabel(item as typeof item & ReceiptFields) ? <Text style={[type.small, { color: colors.mutedForeground, paddingHorizontal: 16, paddingBottom: 16, textAlign: 'right' }]}>{receivedLabel(item as typeof item & ReceiptFields)}</Text> : null}
           {action ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, alignItems: 'flex-end' }}><Button
             title={actionLabels[action]}
             variant={action === 'PAY' || action === 'CONFIRM_RECEIVED' ? 'primary' : 'secondary'}
@@ -167,6 +168,7 @@ export function OrderDetailScreen() {
   const [barHeight, setBarHeight] = useState(0);
   useEffect(() => { if (!copied) return; const timer = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(timer); }, [copied]);
   const order = query.data;
+  const received = Boolean((order as (typeof order & ReceiptFields) | undefined)?.receivedConfirmedAt);
   const notFound = query.error instanceof ApiError && query.error.status === 404;
   const openSheet = (value: 'confirm' | 'cancel') => { action.reset(); setSheet(value); };
   const confirm = async () => {
@@ -193,7 +195,7 @@ export function OrderDetailScreen() {
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) : [];
   // The one action that moves the order forward sits in a bar at the bottom (thumb zone); the rest stay in the page.
   const primary = order?.actions.includes('PAY') ? { title: 'Pay now', onPress: pay }
-    : order?.actions.includes('CONFIRM_RECEIVED') ? { title: 'Confirm received', onPress: () => openSheet('confirm') } : null;
+    : order?.actions.includes('CONFIRM_RECEIVED') && !received ? { title: 'Confirm received', onPress: () => openSheet('confirm') } : null;
 
   // With the bar showing, Screen leaves the bottom edge to it, so the safe-area inset applies once.
   return <Screen scroll={false} style={{ padding: 0 }} edges={order && primary ? ['top', 'left', 'right'] : undefined}>
@@ -206,7 +208,7 @@ export function OrderDetailScreen() {
       {order ? <View style={{ gap: 24, paddingTop: 8 }}>
         <View style={{ gap: 8, alignItems: 'flex-start' }}>
           <StatusBadge status={order.status} />
-          <Text accessibilityRole="header" style={[type.h2, { color: colors.foreground }]}>{orderHeadline(order.status)}</Text>
+          <Text accessibilityRole="header" style={[type.h2, { color: colors.foreground }]}>{receivedLabel(order as typeof order & ReceiptFields) ?? orderHeadline(order.status)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 6, rowGap: 2, flexWrap: 'wrap' }}>
             <Text style={[type.small, { color: colors.mutedForeground }]}>{order.seller.name} · {formatDate(order.createdAt)}</Text>
             <Button title={order.orderNumber} variant="link" size="sm" icon={copied ? 'Check' : 'Copy'} accessibilityLabel={copied ? 'Order number copied' : `Copy order number ${order.orderNumber}`} onPress={copyNumber} />
@@ -268,7 +270,7 @@ export function OrderDetailScreen() {
     </ScrollView>
 
     <BottomSheet visible={sheet === 'confirm'} title="Got your order?" onClose={() => setSheet(null)}>
-      <Text style={[type.body, { color: colors.foreground }]}>Confirming releases your payment to the seller. Only confirm once everything arrived as described.</Text>
+      <Text style={[type.body, { color: colors.foreground }]}>Confirming tells the seller it arrived. Your payment is released when the return window ends, and you can still return the order until then. Only confirm once everything arrived as described.</Text>
       {action.isError ? <Text accessibilityRole="alert" style={[type.small, { color: colors.destructive }]}>Could not confirm receipt. Try again.</Text> : null}
       <Button title="Confirm received" loading={action.isPending} onPress={() => void confirm().catch(() => undefined)} />
     </BottomSheet>

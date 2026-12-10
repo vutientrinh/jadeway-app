@@ -15,6 +15,7 @@ import { createIdempotencyKey } from '@/lib/idempotency';
 import type { CartItem, CheckoutQuote, Variant } from '@web/features/commerce/types';
 import { useAddCartItem, useAddresses, useCancelPayment, useCart, useCategories, useCheckout, useConfirmPayment, useCreateAddress, useDeleteCartItem, useHome, useOrderList, usePaymentIntent, useProduct, useProducts, useQuote, useRetryPayment, useSeller, useSimulatePayment, useUpdateCartItem, useWallet, type SearchParams } from './api';
 import { formatBadgeCount } from '@/lib/badge';
+import { ProductVideoSlide, type ProductVideoInfo } from './ProductVideo';
 import { CategoryChip, OptionRow, PriceBlock, ProductGrid, ProductPurchaseBar, ProductRail, ProductRow, ProductSkeletons, VariantChips } from './components';
 import { cartSelectionUpdates, checkoutRequestKey, isPaymentTerminal, selectedCartItemIds, type CartSelectionTarget } from './logic';
 
@@ -275,6 +276,7 @@ export function ProductScreen() {
   const add = useAddCartItem();
   const [selectedVariant, setSelectedVariant] = useState<string>('');
   const [imageIndex, setImageIndex] = useState(0);
+  const [videoPlaying, setVideoPlaying] = useState(false);
   const [zoomVisible, setZoomVisible] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [toast, setToast] = useState(false);
@@ -285,6 +287,10 @@ export function ProductScreen() {
   const cart = useCart(auth.authenticated);
   const cartCount = cart.data?.groups.reduce((sum, group) => sum + group.items.length, 0) ?? 0;
   const images = item?.images?.length ? item.images : item?.imageUrl ? [item.imageUrl] : [];
+  // The video, when there is one, is the first gallery slide; image indexes shift by one (uploads contract §5).
+  const video = (item as (typeof item & { video?: ProductVideoInfo }) | undefined)?.video;
+  const videoOffset = video ? 1 : 0;
+  const slideCount = images.length + videoOffset;
   const soldOut = !variants.some((option) => option.stock > 0);
   const galleryWidth = Math.min(windowWidth, 480);
   const zoomSize = Math.min(windowWidth - 32, 480);
@@ -312,13 +318,14 @@ export function ProductScreen() {
       {/* Full-bleed gallery: the product is the hero. Back and cart float over it. */}
       <View style={{ width: galleryWidth, alignSelf: 'center' }}>
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onGalleryScroll} scrollEventThrottle={64}>
-          {images.length ? images.map((uri, index) => <PressableScale key={`${uri}-${index}`} scaleTo={1} accessibilityRole="imagebutton" accessibilityLabel={`Zoom product image ${index + 1}`} onPress={() => { setImageIndex(index); setZoomVisible(true); }} style={{ width: galleryWidth }}><CatalogImage uri={uri} size={galleryWidth} rounded={false} /></PressableScale>) : <CatalogImage uri="" size={galleryWidth} rounded={false} />}
+          {video ? <View style={{ width: galleryWidth }}><ProductVideoSlide video={video} size={galleryWidth} active={imageIndex === 0} onPlayingChange={setVideoPlaying} /></View> : null}
+          {images.length ? images.map((uri, index) => <PressableScale key={`${uri}-${index}`} scaleTo={1} accessibilityRole="imagebutton" accessibilityLabel={`Zoom product image ${index + 1}`} onPress={() => { setImageIndex(index + videoOffset); setZoomVisible(true); }} style={{ width: galleryWidth }}><CatalogImage uri={uri} size={galleryWidth} rounded={false} /></PressableScale>) : <CatalogImage uri="" size={galleryWidth} rounded={false} />}
         </ScrollView>
         <View pointerEvents="box-none" style={{ position: 'absolute', top: 8, left: 8, right: 8, flexDirection: 'row', justifyContent: 'space-between' }}>
           <OnImageButton icon="ChevronLeft" accessibilityLabel="Go back" onPress={() => router.back()} />
           <OnImageButton icon="ShoppingCart" accessibilityLabel="Cart" badge={cartCount ? formatBadgeCount(cartCount) : undefined} onPress={() => router.push('/(tabs)/cart')} />
         </View>
-        {images.length > 1 ? <View accessibilityLabel={`Image ${imageIndex + 1} of ${images.length}`} style={{ position: 'absolute', right: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, backgroundColor: withAlpha(tokens.surfaceRaised, 0.88) }}><Text style={[type.caption, { color: tokens.foreground, fontVariant: ['tabular-nums'] }]}>{imageIndex + 1} / {images.length}</Text></View> : null}
+        {slideCount > 1 && !videoPlaying ? <View accessibilityLabel={`${video && imageIndex === 0 ? 'Video' : 'Image'} ${imageIndex + 1} of ${slideCount}`} style={{ position: 'absolute', right: 12, bottom: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, backgroundColor: withAlpha(tokens.surfaceRaised, 0.88) }}><Text style={[type.caption, { color: tokens.foreground, fontVariant: ['tabular-nums'] }]}>{imageIndex + 1} / {slideCount}</Text></View> : null}
       </View>
       <View style={[contentStyle, { padding: 16, paddingTop: 20 }]}>
         <View style={{ gap: 8 }}>
@@ -362,7 +369,7 @@ export function ProductScreen() {
     <Modal visible={zoomVisible} transparent animationType="fade" onRequestClose={closeZoom}>
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16, backgroundColor: tokens.background }}>
         <IconButton icon="X" variant="secondary" accessibilityLabel="Close image" onPress={closeZoom} style={{ position: 'absolute', top: 48, right: 16 }} />
-        <PressableScale scaleTo={1} accessibilityRole="button" accessibilityLabel={zoomed ? 'Zoom out product image' : 'Zoom product image'} onPress={() => setZoomed((value) => !value)} style={{ width: zoomSize, height: zoomSize, transform: [{ scale: zoomed ? 1.7 : 1 }] }}><CatalogImage uri={images[imageIndex] ?? ''} size={zoomSize} /></PressableScale>
+        <PressableScale scaleTo={1} accessibilityRole="button" accessibilityLabel={zoomed ? 'Zoom out product image' : 'Zoom product image'} onPress={() => setZoomed((value) => !value)} style={{ width: zoomSize, height: zoomSize, transform: [{ scale: zoomed ? 1.7 : 1 }] }}><CatalogImage uri={images[imageIndex - videoOffset] ?? ''} size={zoomSize} /></PressableScale>
         <AppText variant="small" tone="muted">Tap the image to {zoomed ? 'zoom out' : 'zoom in'}</AppText>
       </View>
     </Modal>

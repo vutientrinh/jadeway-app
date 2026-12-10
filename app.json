@@ -47,7 +47,8 @@
           "photosPermission": "Allow Jadeway to access your photos.",
           "savePhotosPermission": "Allow Jadeway to save images to your photo library."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true
