@@ -1,10 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import type { Address, Wallet } from '@/contracts/banking-types';
-import type {
-  Cart, CatalogHome, Category, CheckoutQuote, CheckoutRequest, CheckoutResult,
-  PageResponse, PaymentIntent, ProductDetail, ProductSummary, SellerProfile,
-} from '@/contracts/commerce-types';
+import type { Address } from '@/features/account/types';
+import type { Wallet } from '@/features/wallet/types';
+import type { Cart, CatalogHome, Category, CheckoutQuote, CheckoutRequest, CheckoutResult, ParentOrderSellerOrder, PaymentIntent, ProductDetail, ProductSummary, SellerProfile } from './types';
+import type { Page } from '@/lib/api/types';
 
 export type SearchParams = {
   q?: string; category?: string; minPrice?: string; maxPrice?: string;
@@ -56,7 +55,7 @@ export function useProducts(params: SearchParams, enabled = true) {
     queryKey: shopKeys.products(params),
     initialPageParam: 0,
     enabled,
-    queryFn: ({ pageParam }) => apiRequest<PageResponse<ProductSummary>>(
+    queryFn: ({ pageParam }) => apiRequest<Page<ProductSummary>>(
       `/catalog/products${paramsString({ ...params, page: pageParam, size: params.size ?? 12 })}`,
     ),
     getNextPageParam: (lastPage) => lastPage.page + 1 < lastPage.totalPages ? lastPage.page + 1 : undefined,
@@ -170,7 +169,7 @@ export function useOrderList(enabled = true) {
   return useQuery({
     queryKey: [...shopKeys.orders, 'TO_SHIP'],
     enabled,
-    queryFn: () => apiRequest<PageResponse<{ id: string; orderNumber: string; parentOrderId: string; total: string; status: string; seller: { name: string }; itemsPreview: { name: string; imageUrl: string; quantity: number; variantLabel: string }[] }>>('/me/orders?tab=TO_SHIP&page=0&size=50'),
+    queryFn: () => apiRequest<Page<ParentOrderSellerOrder>>('/me/orders?tab=TO_SHIP&page=0&size=50'),
   });
 }
 

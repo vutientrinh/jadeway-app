@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, SectionList, Share, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,16 +8,17 @@ import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import BigJs from 'big.js';
 import { getItemAsync, setItemAsync } from '@/lib/secure-storage';
-import { ApiError, apiRequest, jsonBody } from '@/lib/api';
+import { ApiError, apiRequest } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { brand } from '@/config/brand';
 import { formatDateTime } from '@/lib/dates';
 import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, Entering, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
+import { AmountKeypad } from '@/ui/amount-keypad';
 import { InitialsAvatar } from '@/ui/auth';
-import { fontFamily, glow, motion, radius, type, withAlpha } from '@/theme/tokens';
-import type { Recipient, Transaction } from '@/contracts/banking-types';
+import { fontFamily, motion, radius, type, withAlpha } from '@/theme/tokens';
+import type { Recipient, Transaction } from './types';
 import { activeFilterCount, filterTransactions, formatDayTime, formatTime, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, remainingMonthlyLimit, transactionIcon, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
-import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useSimulateTopUp, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
+import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useBankSimTransfer, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
 import { PaymentSuccess } from './PaymentSuccess';
 import { WalletStrip } from './wallet-strip';
 
@@ -48,32 +49,6 @@ function ActionButton({ title, icon, onPress }: { title: string; icon: IconName;
     <IconTile icon={icon} size={52} />
     <Text numberOfLines={1} style={{ color: colors.foreground, ...type.caption }}>{title}</Text>
   </PressableScale>;
-}
-
-/** Keypad key: no shared equivalent, so it keeps its own shape on the control tokens (field fill, controlBorder, ring glow on focus, pressed = darker + scale 0.98). */
-function KeypadKey({ label, accessibilityLabel, onPress, children }: { label: string; accessibilityLabel: string; onPress: () => void; children: ReactNode }) {
-  const colors = useTokens();
-  const [focused, setFocused] = useState(false);
-  return <PressableScale scaleTo={0.98} containerStyle={{ width: '32%' }} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={`key-${label}`} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-    style={({ pressed }) => ({ minHeight: 52, borderRadius: radius.md, borderWidth: 1, borderColor: focused ? colors.ring : colors.controlBorder, backgroundColor: pressed ? colors.muted : colors.field, boxShadow: focused ? glow(colors.ring, colors) : undefined, alignItems: 'center', justifyContent: 'center' })}>
-    {children}
-  </PressableScale>;
-}
-
-export function AmountKeypad({ amount, setAmount, onEdit }: { amount: string; setAmount: Dispatch<SetStateAction<string>>; onEdit: () => void }) {
-  const colors = useTokens();
-  const press = (key: string) => {
-    if (key === 'Clear') setAmount('');
-    else if (key === 'Delete') setAmount((value) => value.slice(0, -1));
-    else setAmount((current) => (current === '0' ? key : `${current}${key}`).replace(/^0+(?=\d)/, '').slice(0, 15));
-    void Haptics.selectionAsync().catch(() => undefined);
-    onEdit();
-  };
-  return <View accessibilityLabel={`Amount keypad, current amount ${amount || '0'}`} style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, justifyContent: 'space-between' }}>
-    {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Clear', '0', 'Delete'].map((key) => <KeypadKey key={key} label={key} accessibilityLabel={key === 'Delete' ? 'Delete digit' : key === 'Clear' ? 'Clear amount' : key} onPress={() => press(key)}>
-      {key === 'Delete' ? <Icon name="Delete" size={22} color={colors.foreground} /> : <Text style={{ color: colors.foreground, ...(key === 'Clear' ? type.small : type.h3), fontVariant: ['tabular-nums'] }}>{key}</Text>}
-    </KeypadKey>)}
-  </View>;
 }
 
 /** Round type icon: incoming money on a success tint, outgoing on the neutral muted fill. */
@@ -171,7 +146,8 @@ export function ScanScreen() {
       router.push(`/wallet/send?recipientId=${encodeURIComponent(recipientId)}${amountPart ? `&amount=${encodeURIComponent(amountPart)}` : ''}${notePart ? `&note=${encodeURIComponent(notePart)}` : ''}`);
       return;
     }
-    const bankSim = /^BANKSIM:([^:]+):(\d+)$/.exec(head);
+    // Bank-simulator QR: dev builds only; a release build treats it like any other unknown QR.
+    const bankSim = __DEV__ ? /^BANKSIM:([^:]+):(\d+)$/.exec(head) : null;
     if (bankSim) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
       router.push(`/wallet/top-up?reference=${encodeURIComponent(bankSim[1])}&amount=${encodeURIComponent(bankSim[2])}`);
@@ -339,9 +315,9 @@ export function TopUpScreen() {
   const wallet = useWallet();
   const queryClient = useQueryClient();
   const id = typeof params.id === 'string' ? params.id : '';
-  const scannedReference = typeof params.reference === 'string' ? params.reference : '';
+  const scannedReference = __DEV__ && typeof params.reference === 'string' ? params.reference : '';
   const scannedAmount = typeof params.amount === 'string' && /^\d+$/.test(params.amount) ? params.amount : '';
-  const topUp = useTopUp(id); const create = useCreateTopUp(); const simulate = useSimulateTopUp();
+  const topUp = useTopUp(id); const create = useCreateTopUp(); const simulate = useBankSimTransfer();
   const [amount, setAmount] = useState(scannedAmount); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [clock, setClock] = useState(0); const [copied, setCopied] = useState(false);
   const idempotencyKey = useRef(createIdempotencyKey()); const bankTransferKey = useRef(createIdempotencyKey());
   useEffect(() => {
@@ -362,17 +338,14 @@ export function TopUpScreen() {
   const simulateBankTransfer = async () => {
     if (!wallet.data || !topUp.data) return;
     setError('');
-    try { await simulate.mutateAsync({ wallet: wallet.data, topUp: topUp.data, idempotencyKey: bankTransferKey.current }); }
+    try { await simulate.mutateAsync({ walletId: wallet.data.id, reference: topUp.data.reference, amount: topUp.data.amount, idempotencyKey: bankTransferKey.current }); }
     catch (cause) { setError(safeError(cause, 'Bank transfer failed.')); }
   };
   const scannedTransfer = async () => {
     if (!wallet.data || !scannedReference || !scannedAmount) return;
     setError(''); setNotice('');
     try {
-      const accounts = await apiRequest<{ id: string }[]>('/bank-sim/accounts');
-      const source = accounts.find((account) => account.id === wallet.data?.id);
-      if (!source) throw new Error('Mock bank account is unavailable.');
-      await apiRequest('/bank-sim/transfers', { method: 'POST', headers: { 'Idempotency-Key': bankTransferKey.current }, body: jsonBody({ fromAccountId: source.id, toReference: scannedReference, amount: scannedAmount }) });
+      await simulate.mutateAsync({ walletId: wallet.data.id, reference: scannedReference, amount: scannedAmount, idempotencyKey: bankTransferKey.current });
       setNotice('Transfer sent. The receiving wallet updates when the bank confirms.');
     } catch (cause) { setError(safeError(cause, 'Could not submit the bank transfer.')); }
   };
@@ -398,7 +371,7 @@ export function TopUpScreen() {
         <SummaryRow label="Reference"><Text selectable style={{ color: colors.foreground, ...type.body, ...mono }}>{scannedReference}</Text></SummaryRow>
         <Alert message={error} />
         {notice ? <Text accessibilityLiveRegion="polite" style={{ color: colors.success, ...type.small }}>{notice}</Text> : null}
-        <Button title="Simulate bank transfer (dev)" loading={simulate.isPending} onPress={() => void scannedTransfer()} />
+        {__DEV__ ? <Button title="Simulate bank transfer (dev)" loading={simulate.isPending} onPress={() => void scannedTransfer()} /> : null}
       </> : null}
 
       {!scannedReference && !id ? <>
@@ -429,7 +402,7 @@ export function TopUpScreen() {
         <Alert message={error} />
         {result.status === 'PENDING' ? <>
           <Text style={{ color: colors.mutedForeground, ...type.small }}>Keep this screen open. It updates by itself when the bank confirms.</Text>
-          <Button title="Simulate bank transfer (dev)" variant="ghost" loading={simulate.isPending} onPress={() => void simulateBankTransfer()} />
+          {__DEV__ ? <Button title="Simulate bank transfer (dev)" variant="ghost" loading={simulate.isPending} onPress={() => void simulateBankTransfer()} /> : null}
         </> : <Button title="Start a new top-up" onPress={() => router.replace('/wallet/top-up')} />}
       </> : null}
     </View>

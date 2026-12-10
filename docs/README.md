@@ -18,4 +18,4 @@ Done: [`DONE.md`](DONE.md). Run it: [`../README.md`](../README.md). Specs: `docs
 ## Working rules
 
 - Per feature: finish, add 3–5 lines to `DONE.md`, tick it here.
-- Running against the mock needs `../jadeway-web/tools/mock-server` (clone jadeway-web next to this repo).
+- The mock server is optional and shared with the web: `../jadeway-web/tools/mock-server`, own port :4010 (clone jadeway-web next to this repo to use it). See the root `README.md`.

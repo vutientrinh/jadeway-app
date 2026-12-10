@@ -12,7 +12,7 @@ import { fontFamily, lightTokens, motion, radius, touchTarget, type, withAlpha }
 import { useReducedMotion } from '@/lib/motion';
 import { useAuth } from '@/lib/session';
 import { createIdempotencyKey } from '@/lib/idempotency';
-import type { CartItem, CheckoutQuote, Variant } from '@/contracts/commerce-types';
+import type { CartItem, CheckoutQuote, Variant } from './types';
 import { useAddCartItem, useAddresses, useCancelPayment, useCart, useCategories, useCheckout, useConfirmPayment, useCreateAddress, useDeleteCartItem, useHome, useOrderList, usePaymentIntent, useProduct, useProducts, useQuote, useRetryPayment, useSeller, useSimulatePayment, useUpdateCartItem, useWallet, type SearchParams } from './api';
 import { formatBadgeCount } from '@/lib/badge';
 import { ProductVideoSlide, type ProductVideoInfo } from './ProductVideo';

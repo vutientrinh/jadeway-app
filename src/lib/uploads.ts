@@ -4,6 +4,7 @@
  * server and the backend; the client checks first for a fast message, the server checks again.
  */
 import { apiRequest, API_BASE_URL, ApiError, jsonBody } from './api';
+import type { IsoDateTime } from './api/types';
 
 const MB = 1024 * 1024;
 const IMAGES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -23,7 +24,12 @@ export const UPLOAD_LIMITS: Record<UploadPurpose, { types: readonly string[]; ma
 export interface UploadCandidate { uri: string; name?: string | null; type?: string | null; size?: number | null }
 export interface UploadResult { uploadId: string; previewUrl: string }
 
-interface PresignResponse { uploadId: string; objectKey: string; uploadUrl: string; method: 'PUT'; headers: Record<string, string>; expiresAt: string }
+export interface PresignResponse { uploadId: string; objectKey: string; uploadUrl: string; method: 'PUT'; headers: Record<string, string>; expiresAt: IsoDateTime }
+
+/** Reference to an uploaded file, attached to an entity write (uploads contract §4). */
+export interface UploadRef { uploadId: string }
+/** A private file as read back: `url` is short-lived (about 5 minutes). */
+export interface PrivateFile { objectKey: string; name: string; contentType: string; size: number; url: string; expiresAt: IsoDateTime }
 
 /** Returns the message to show when the file breaks the purpose's rules, or `undefined` when it is fine. */
 export function validateFile(purpose: UploadPurpose, file: { type?: string | null; size?: number | null }): string | undefined {

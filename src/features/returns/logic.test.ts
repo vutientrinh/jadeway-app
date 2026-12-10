@@ -1,4 +1,4 @@
-import type { ReturnSummary } from '@/contracts/commerce-types';
+import type { ReturnSummary } from './types';
 import { canSubmitReturn, isReturnOpen, photoName, refundTotal, returnHeadline, returnsByOrder, selectedItems } from './logic';
 
 const lines = [

@@ -1,15 +1,7 @@
 import Constants from 'expo-constants';
-import { clearSession, getAccessToken, getRefreshToken, saveTokens, type AuthTokens } from './session';
-import { createIdempotencyKey } from './idempotency';
-
-export interface ProblemDetail {
-  type?: string;
-  title?: string;
-  status?: number;
-  detail?: string;
-  instance?: string;
-  fieldErrors?: { field: string; message: string }[];
-}
+import { clearSession, getAccessToken, getRefreshToken, saveTokens } from '../session';
+import { createIdempotencyKey } from '../idempotency';
+import type { AuthTokens, ProblemDetail } from './types';
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly problem: ProblemDetail) {

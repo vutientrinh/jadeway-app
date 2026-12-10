@@ -1,5 +1,5 @@
 import BigJs from 'big.js';
-import type { ReturnReason, ReturnStatus, ReturnSummary } from '@/contracts/commerce-types';
+import type { ReturnReason, ReturnStatus, ReturnSummary } from './types';
 
 export const maxReturnPhotos = 5;
 export const returnPollInterval = 8000;
@@ -50,7 +50,7 @@ export function canSubmitReturn(input: { items: unknown[]; reason?: ReturnReason
 
 /** File name (not the whole local path) goes to the API; the mock stores names. */
 /** The address to show a read photo from: `url` of a private file, or the string older mocks return. */
-export const photoUrl = (photo: { url: string } | string) => (typeof photo === 'string' ? photo : photo.url);
+export const photoUrl = (photo: { url: string }) => photo.url;
 
 export const photoName = (uri: string) => decodeURIComponent(uri.split(/[\\/]/).pop()?.split('?')[0] || 'photo.jpg');
 

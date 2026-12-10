@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import BigJs from 'big.js';
 import { AppText, BottomBar, BottomSheet, Button, Card, CatalogImage, Entering, Icon, Money, PressableScale, Radio, Skeleton, useTokens } from '@/ui';
 import { radius, touchTarget, type } from '@/theme/tokens';
-import type { ProductSummary, Variant } from '@/contracts/commerce-types';
+import type { ProductSummary, Variant } from './types';
 
 /** @deprecated kept for older imports; use `useTokens` from `@/ui`. */
 export const useShopTokens = useTokens;

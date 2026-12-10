@@ -2,8 +2,8 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import BigJs from 'big.js';
-import type { Wallet, Transaction } from '@/contracts/banking-types';
-import { AmountKeypad } from './screens';
+import type { Wallet, Transaction } from './types';
+import { AmountKeypad } from '@/ui/amount-keypad';
 import { filterTransactions, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 
 const wallet: Wallet = { id: 'u1', status: 'ACTIVE', currency: 'VND', ledgerBalance: '8000000', heldAmount: '0', availableBalance: '8000000', kycTier: 1, limits: { maxBalance: '100000000', perTransaction: '5000000', monthlyOutflow: '10000000', monthlyOutflowUsed: '7000000' } };

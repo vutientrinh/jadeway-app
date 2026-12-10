@@ -1,22 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
-import type { Recipient } from '@/contracts/banking-types';
+import type { MoneyRequest, MoneyRequestDirection } from './types';
 
-export type MoneyRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
-export type MoneyRequest = {
-  id: string;
-  direction: 'INCOMING' | 'OUTGOING';
-  status: MoneyRequestStatus;
-  amount: string;
-  note: string;
-  /** The other person: who asked (incoming) or who was asked (outgoing). `phone` is the full number, used to prefill Send. */
-  counterparty: Recipient & { phone?: string };
-  createdAt: string;
-};
+export const requestKeys = { all: ['wallet', 'requests'] as const, list: (direction: MoneyRequestDirection) => ['wallet', 'requests', direction] as const };
 
-export const requestKeys = { all: ['wallet', 'requests'] as const, list: (direction: MoneyRequest['direction']) => ['wallet', 'requests', direction] as const };
-
-export function useMoneyRequests(direction: MoneyRequest['direction']) {
+export function useMoneyRequests(direction: MoneyRequestDirection) {
   return useQuery({ queryKey: requestKeys.list(direction), queryFn: () => apiRequest<MoneyRequest[]>(`/wallets/me/requests?direction=${direction}`) });
 }
 
