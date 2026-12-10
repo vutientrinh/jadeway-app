@@ -140,6 +140,9 @@ export function WalletHomeScreen() {
     </View> : null}
     {info ? <Bleed>
       <Divider />
+      <ListItem inset divider={false} title="Requests" subtitle="Ask for money or answer a request" onPress={() => router.push('/wallet/request')} accessibilityLabel="Money requests"
+        leading={<IconTile icon="ArrowDownLeft" size={40} />} trailing={<Icon name="ChevronRight" size={18} color={colors.mutedForeground} />} />
+      <Divider />
       <View style={{ paddingHorizontal: 16, paddingTop: 8 }}><SectionHeader title="Activity" actionLabel="Statement" onAction={() => router.push('/wallet/statement')} /></View>
       {recent.isLoading ? <View style={{ padding: 16, gap: 12 }}><Skeleton height={56} /><Skeleton height={56} /></View> : null}
       {recent.isError ? <ErrorState message="Could not load recent activity." retry={() => void recent.refetch()} /> : null}

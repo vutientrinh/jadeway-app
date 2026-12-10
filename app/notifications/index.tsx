@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { View } from 'react-native';
 import type { ShopperNotification } from '@web/features/commerce/types';
 import { apiRequest, jsonBody } from '@/lib/api';
-import { fetchNotifications, groupNotifications, NOTIFICATIONS_KEY, notificationAge, notificationIcons, notificationTarget } from '@/lib/notifications';
+import { fetchNotifications, groupNotificationsByDay, NOTIFICATIONS_KEY, notificationAge, notificationIcons, notificationTarget } from '@/lib/notifications';
 import { useTokens } from '@/theme/theme';
 import { AppHeader, AppText, Button, EmptyState, ErrorState, Icon, ListGroup, ListItem, Screen, Skeleton } from '@/ui';
 
@@ -21,7 +21,7 @@ export default function NotificationsScreen() {
   });
   const items = query.data?.content ?? [];
   const unread = items.filter((item) => !item.readAt).length;
-  const { today, earlier } = groupNotifications(items);
+  const sections = groupNotificationsByDay(items);
 
   const open = (item: ShopperNotification) => {
     if (!item.readAt) markRead.mutate({ ids: [item.id] });
@@ -45,7 +45,8 @@ export default function NotificationsScreen() {
     {query.isPending ? <View style={{ gap: 20, paddingTop: 16 }}>{[0, 1, 2, 3].map((key) => <View key={key} style={{ gap: 8 }}><Skeleton width="50%" height={18} /><Skeleton width="85%" height={14} /></View>)}</View> : null}
     {query.isError ? <ErrorState message="Notifications could not be loaded." retry={() => { void query.refetch(); }} /> : null}
     {query.data && items.length === 0 ? <EmptyState illustration="empty-notifications" title="You're all caught up" description="Order updates and account alerts will appear here." action={<Button title="View my orders" variant="secondary" onPress={() => router.push('/orders')} />} /> : null}
-    {today.length ? <ListGroup label="Today">{today.map(row)}</ListGroup> : null}
-    {earlier.length ? <ListGroup label="Earlier">{earlier.map(row)}</ListGroup> : null}
+    <View style={{ gap: 20, paddingTop: 8 }}>
+      {sections.map((section) => <ListGroup key={section.key} label={section.label}>{section.items.map(row)}</ListGroup>)}
+    </View>
   </Screen>;
 }
