@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
-import type { Recipient } from '@web/features/banking/types';
+import type { Recipient } from '@/contracts/banking-types';
 
 export type MoneyRequestStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
 export type MoneyRequest = {

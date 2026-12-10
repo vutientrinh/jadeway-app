@@ -12,7 +12,7 @@ import { useBuyAgain, useOrder, useOrderAction, useOrderCounts, useOrders } from
 import { useMyReturns } from '@/features/returns/api';
 import { returnsByOrder } from '@/features/returns/logic';
 import { initialOrderTab, orderHeadline, receivedLabel, type ReceiptFields, orderProgress, orderSubtotal, primaryOrderAction, statusLabel, terminalOrderStatuses, type ProgressStep } from './logic';
-import type { OrderDetail, ShopperOrderTab } from '@web/features/commerce/types';
+import type { OrderDetail, ShopperOrderTab } from '@/contracts/commerce-types';
 
 const tabs: { key: string; label: string; value?: ShopperOrderTab }[] = [
   { key: 'ALL', label: 'All' }, { key: 'TO_PAY', label: 'To pay', value: 'TO_PAY' },

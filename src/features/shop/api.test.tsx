@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PropsWithChildren } from 'react';
-import type { CheckoutRequest, CheckoutResult } from '@web/features/commerce/types';
+import type { CheckoutRequest, CheckoutResult } from '@/contracts/commerce-types';
 import { apiRequest } from '@/lib/api';
 import { useCheckout } from './api';
 

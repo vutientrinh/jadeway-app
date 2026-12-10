@@ -1,4 +1,4 @@
-import type { ShopperNotification } from '@web/features/commerce/types';
+import type { ShopperNotification } from '@/contracts/commerce-types';
 import { groupNotifications, groupNotificationsByDay, notificationAge, notificationTarget } from './notifications';
 
 const item = (id: string, createdAt: string): ShopperNotification => ({ id, kind: 'ORDER', title: id, body: '', href: '/', createdAt, readAt: null });

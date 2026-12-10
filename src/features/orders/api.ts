@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
-import type { Cart, OrderDetail, PageResponse, ShopperOrder, ShopperOrderTab } from '@web/features/commerce/types';
+import type { Cart, OrderDetail, PageResponse, ShopperOrder, ShopperOrderTab } from '@/contracts/commerce-types';
 
 const pageSize = 10;
 export const orderKeys = {

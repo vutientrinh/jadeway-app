@@ -1,5 +1,5 @@
 import BigJs from 'big.js';
-import type { Transaction, Wallet } from '@web/features/banking/types';
+import type { Transaction, Wallet } from '@/contracts/banking-types';
 
 export function transferAmountError(amount: string, wallet: Wallet | undefined): string | undefined {
   if (!/^\d+$/.test(amount) || amount === '0') return 'Enter a positive whole VND amount.';

@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, apiRequestWithResponse, jsonBody } from '@/lib/api';
-import type { Page, Recipient, TopUp, Transaction, Transfer, Wallet } from '@web/features/banking/types';
+import type { Page, Recipient, TopUp, Transaction, Transfer, Wallet } from '@/contracts/banking-types';
 
 export type TransactionFilters = { type?: string; direction?: string; from?: string; to?: string };
 const statementSize = 20;

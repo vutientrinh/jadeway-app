@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import BigJs from 'big.js';
-import type { Wallet, Transaction } from '@web/features/banking/types';
+import type { Wallet, Transaction } from '@/contracts/banking-types';
 import { AmountKeypad } from './screens';
 import { filterTransactions, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 

@@ -2,7 +2,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SvgXml } from 'react-native-svg';
-import type { Campaign } from '@web/features/commerce/types';
+import type { Campaign } from '@/contracts/commerce-types';
 import type { useCampaigns } from '@/lib/campaigns';
 import { useReducedMotion } from '@/lib/motion';
 import { useTokens } from '@/theme/theme';

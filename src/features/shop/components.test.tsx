@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
-import type { Variant } from '@web/features/commerce/types';
+import type { Variant } from '@/contracts/commerce-types';
 import { discountPercent, ProductPurchaseBar, VariantChips, VariantSheet } from './components';
 
 const variants: Variant[] = [

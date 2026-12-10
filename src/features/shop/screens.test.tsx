@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import type { PaymentIntent } from '@web/features/commerce/types';
+import type { PaymentIntent } from '@/contracts/commerce-types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCancelPayment, useConfirmPayment, useOrderList, usePaymentIntent, useRetryPayment, useSimulatePayment } from './api';
 import { OrderSuccessScreen, PaymentScreen } from './screens';

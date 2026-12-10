@@ -1,4 +1,4 @@
-import type { Cart, CheckoutRequest } from '@web/features/commerce/types';
+import type { Cart, CheckoutRequest } from '@/contracts/commerce-types';
 import { cartSelectionUpdates, checkoutRequestKey, isPaymentTerminal, selectedCartItemIds } from './logic';
 
 const cart: Cart = {

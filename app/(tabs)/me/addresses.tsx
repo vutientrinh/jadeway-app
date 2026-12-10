@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
-import type { Address } from '@web/features/banking/types';
+import type { Address } from '@/contracts/banking-types';
 import { apiRequest } from '@/lib/api';
 import { useTokens } from '@/theme/theme';
 import { AppHeader, Button, EmptyState, ErrorState, Icon, ListItem, Screen, Skeleton, StatusBadge } from '@/ui';

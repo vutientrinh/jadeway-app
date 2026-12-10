@@ -9,7 +9,7 @@ import { InitialsAvatar } from '@/ui/auth';
 import { type } from '@/theme/tokens';
 import { AmountKeypad } from '@/features/wallet/screens';
 import { useContacts } from '@/features/wallet/api';
-import type { Recipient } from '@web/features/banking/types';
+import type { Recipient } from '@/contracts/banking-types';
 import { useCreateRequest, useMoneyRequests, useRequestAction, type MoneyRequest } from './api';
 import { requestAmountError, sendParamsForRequest } from './logic';
 

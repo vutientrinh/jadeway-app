@@ -1,5 +1,5 @@
 import BigJs from 'big.js';
-import type { ReturnReason, ReturnStatus, ReturnSummary } from '@web/features/commerce/types';
+import type { ReturnReason, ReturnStatus, ReturnSummary } from '@/contracts/commerce-types';
 
 export const maxReturnPhotos = 5;
 export const returnPollInterval = 8000;

@@ -3,8 +3,7 @@
 The shopper app of **Jadeway**, a learning project about how a **marketplace with a built-in
 e-wallet** works (escrow, ledger, refunds). Built with **Expo SDK 58 + Expo Router**. It runs in
 **Expo Go** on a real phone and in the browser (`npm run web`), with no native build needed.
-The web storefront, seller portal and back office live in [`frontend/`](../frontend/) of this
-repository.
+The web storefront, seller portal and back office live in [jadeway-web](https://github.com/vutientrinh/jadeway-web).
 
 ## What's in the app
 
@@ -23,21 +22,18 @@ send an `Idempotency-Key`, so a retry never charges twice.
 
 ## Folder layout the app expects
 
-The mobile app lives in `apps/` of the jadeway monorepo and uses two sibling folders:
+The app expects [jadeway-web](https://github.com/vutientrinh/jadeway-web) cloned next to it, for the mock API:
 
 ```
-jadeway/
-  apps/                 ← this app
-  frontend/             ← web app: its TypeScript contract types are imported type-only via `@web/*`
-  tools/mock-server/    ← fake backend on :4010 that reuses frontend/src/mocks
+<workspace>/
+  jadeway-app/      ← this app
+  jadeway-web/      ← web app; its tools/mock-server is the fake backend on :4010
 ```
-
-Type-checking needs `../frontend`. Running against the mock API needs `../tools/mock-server`.
 
 ## Run it
 
-1. Start the mock API, from `apps/`: `npm run mock`. This is the same as
-   `cd ../tools/mock-server && npm install && npm run mock`.
+1. Start the mock API, from this repo: `npm run mock`. This is the same as
+   `cd ../jadeway-web/tools/mock-server && npm install && npm run mock`.
 2. Install and start the app:
    ```bash
    npm install

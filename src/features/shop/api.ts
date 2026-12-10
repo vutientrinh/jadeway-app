@@ -1,10 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import type { Address, Wallet } from '@web/features/banking/types';
+import type { Address, Wallet } from '@/contracts/banking-types';
 import type {
   Cart, CatalogHome, Category, CheckoutQuote, CheckoutRequest, CheckoutResult,
   PageResponse, PaymentIntent, ProductDetail, ProductSummary, SellerProfile,
-} from '@web/features/commerce/types';
+} from '@/contracts/commerce-types';
 
 export type SearchParams = {
   q?: string; category?: string; minPrice?: string; maxPrice?: string;

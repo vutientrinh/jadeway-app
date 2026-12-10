@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import type { Campaign } from '@web/features/commerce/types';
+import type { Campaign } from '@/contracts/commerce-types';
 import { apiRequest } from './api';
 
 /** Contract: `docs/product/api/campaigns.md` (`GET /campaigns`, public, read-only). */

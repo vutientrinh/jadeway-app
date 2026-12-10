@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { NotificationKind, PageResponse, ShopperNotification } from '@web/features/commerce/types';
+import type { NotificationKind, PageResponse, ShopperNotification } from '@/contracts/commerce-types';
 import { apiRequest } from './api';
 import { useAuth } from './session';
 import type { IconName } from '@/ui/icon';

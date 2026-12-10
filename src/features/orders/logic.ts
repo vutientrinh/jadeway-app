@@ -1,6 +1,6 @@
 import BigJs from 'big.js';
 import { formatDate } from '@/lib/dates';
-import type { OrderAction, OrderDetail, SellerOrderStatus, ShopperOrder } from '@web/features/commerce/types';
+import type { OrderAction, OrderDetail, SellerOrderStatus, ShopperOrder } from '@/contracts/commerce-types';
 
 export type PrimaryOrderAction = 'PAY' | 'CONFIRM_RECEIVED' | 'TRACK' | 'BUY_AGAIN' | null;
 

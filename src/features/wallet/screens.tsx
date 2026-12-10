@@ -15,7 +15,7 @@ import { formatDateTime } from '@/lib/dates';
 import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, Entering, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { fontFamily, glow, motion, radius, type, withAlpha } from '@/theme/tokens';
-import type { Recipient, Transaction } from '@web/features/banking/types';
+import type { Recipient, Transaction } from '@/contracts/banking-types';
 import { activeFilterCount, filterTransactions, formatDayTime, formatTime, groupTransactionsByDay, groupTransactionsByMonth, limitUsagePercent, remainingMonthlyLimit, transactionIcon, transactionTitle, transferAmountError, transferStepForResponse } from './logic';
 import { useConfirmTransfer, useContacts, useCreateTopUp, useInvalidateWalletAfterTransfer, useQr, useSendTransfer, useSimulateTopUp, useStatement, useTopUp, useTransaction, useTransactions, useWallet } from './api';
 import { PaymentSuccess } from './PaymentSuccess';

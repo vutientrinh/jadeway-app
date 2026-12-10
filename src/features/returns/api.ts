@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import type { PageResponse, ReturnCreate as WebReturnCreate, ReturnDetail as WebReturnDetail, ReturnSummary, Returnable } from '@web/features/commerce/types';
+import type { PageResponse, ReturnCreate as WebReturnCreate, ReturnDetail as WebReturnDetail, ReturnSummary, Returnable } from '@/contracts/commerce-types';
 import { orderKeys } from '@/features/orders/api';
 import { isReturnOpen, returnPollInterval } from './logic';
 

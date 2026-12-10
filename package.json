@@ -53,7 +53,7 @@
   },
   "scripts": {
     "start": "expo start",
-    "mock": "npm --prefix ../tools/mock-server run mock",
+    "mock": "npm --prefix ../jadeway-web/tools/mock-server run mock",
     "illustrations": "node scripts/build-illustrations.js",
     "android": "expo start --android",
     "ios": "expo start --ios",

@@ -9,7 +9,7 @@ import { radius, type, withAlpha } from '@/theme/tokens';
 import { formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
-import type { ReturnReason, ReturnRefundTo } from '@web/features/commerce/types';
+import type { ReturnReason, ReturnRefundTo } from '@/contracts/commerce-types';
 import { useReturnPhotos, type ReturnPhoto } from './photos';
 import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
 import { canSubmitReturn, maxReturnPhotos, photoUrl, reasonLabel, reasonOptions, refundTotal, returnHeadline, selectedItems, timelineLabel } from './logic';

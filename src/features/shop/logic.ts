@@ -1,4 +1,4 @@
-import type { Cart, CheckoutRequest, PaymentIntentStatus } from '@web/features/commerce/types';
+import type { Cart, CheckoutRequest, PaymentIntentStatus } from '@/contracts/commerce-types';
 
 export interface CheckoutKeyState {
   fingerprint: string;
