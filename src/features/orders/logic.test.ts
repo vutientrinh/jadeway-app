@@ -1,4 +1,4 @@
-import type { ShopperOrder } from '@/contracts/commerce-types';
+import type { ShopperOrder } from './types';
 import { initialOrderTab, orderHeadline, orderProgress, orderSubtotal, primaryOrderAction, receivedLabel } from './logic';
 
 function order(status: ShopperOrder['status'], actions: ShopperOrder['actions']): ShopperOrder {

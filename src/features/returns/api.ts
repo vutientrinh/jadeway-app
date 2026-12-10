@@ -1,14 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import type { PageResponse, ReturnCreate as WebReturnCreate, ReturnDetail as WebReturnDetail, ReturnSummary, Returnable } from '@/contracts/commerce-types';
-import { orderKeys } from '@/features/orders/api';
+import type { Page } from '@/lib/api/types';
+import { orderKeys } from '@/lib/query-keys';
+import type { ReturnCreate, ReturnDetail, ReturnSummary, Returnable } from './types';
 import { isReturnOpen, returnPollInterval } from './logic';
-
-/** A private evidence photo as the reads return it (uploads contract §4): `url` is short-lived (about 5 minutes). */
-export interface ReturnPhotoFile { objectKey: string; name: string; contentType: string; size: number; url: string; expiresAt: string }
-
-/** The shared web type still says `photos: string[]`; the reads return private-file objects (older mocks: plain strings). */
-export type ReturnDetail = Omit<WebReturnDetail, 'photos'> & { photos: (ReturnPhotoFile | string)[] };
 
 export const returnKeys = {
   all: ['commerce', 'returns'] as const,
@@ -29,7 +24,7 @@ export function useReturnable(orderId: string) {
 export function useMyReturns() {
   return useQuery({
     queryKey: returnKeys.list,
-    queryFn: () => apiRequest<PageResponse<ReturnSummary>>('/me/returns?page=0&size=50'),
+    queryFn: () => apiRequest<Page<ReturnSummary>>('/me/returns?page=0&size=50'),
     staleTime: 15_000,
   });
 }
@@ -55,9 +50,6 @@ function useReturnMutation<TInput>(execute: (input: TInput) => Promise<ReturnDet
     },
   });
 }
-
-/** The return write takes upload references, not names (uploads contract §4). */
-export type ReturnCreate = Omit<WebReturnCreate, 'photos'> & { photos: { uploadId: string }[] };
 
 export const useCreateReturn = () => useReturnMutation(({ idempotencyKey, ...input }: ReturnCreate & { idempotencyKey: string }) =>
   apiRequest<ReturnDetail>('/me/returns', { method: 'POST', headers: idempotencyHeaders({ 'Idempotency-Key': idempotencyKey }), body: jsonBody(input) }));

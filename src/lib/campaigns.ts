@@ -1,7 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import type { Campaign } from '@/contracts/commerce-types';
 import { apiRequest } from './api';
+
+export interface Campaign {
+  id: string;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  href: string;
+  image: string;
+  tone: 'brand' | 'deal' | 'neutral';
+}
 
 /** Contract: `docs/product/api/campaigns.md` (`GET /campaigns`, public, read-only). */
 const campaignSchema = z.object({

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
+import type { DeviceSession } from './types';
 
-export interface DeviceSession { id: string; device: string; platform: string; location: string; lastActiveAt: string; current: boolean }
 
 export const SESSIONS_KEY = ['me', 'sessions'] as const;
 

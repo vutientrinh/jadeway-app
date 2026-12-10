@@ -1,7 +1,7 @@
 # Mobile app — what is done
 
 > Updated 2026-12-09, from `team/board.md` and the git log. Open work: [`README.md`](README.md).
-> Expo SDK 58 + Expo Router, runs in Expo Go and in the browser, against `tools/mock-server` on `:4010`.
+> Expo SDK 58 + Expo Router, runs in Expo Go and in the browser, against the shared mock server (`jadeway-web/tools/mock-server`, optional, port `:4010`) or a backend via `EXPO_PUBLIC_API_URL`.
 
 | Area | Delivered |
 | --- | --- |

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { User, Tokens } from '@/contracts/banking-types';
+import type { User, Tokens } from '@/features/account/types';
 import { apiRequest, apiRequestWithResponse, jsonBody } from './api';
 import { getDeviceId, saveTokens } from './session';
 import { clearAuthChallenge, setAuthChallenge, type AuthChallenge } from './auth-flow';

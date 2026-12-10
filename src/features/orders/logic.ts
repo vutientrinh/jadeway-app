@@ -1,6 +1,6 @@
 import BigJs from 'big.js';
 import { formatDate } from '@/lib/dates';
-import type { OrderAction, OrderDetail, SellerOrderStatus, ShopperOrder } from '@/contracts/commerce-types';
+import type { OrderAction, OrderDetail, OrderStatus, ShopperOrder } from './types';
 
 export type PrimaryOrderAction = 'PAY' | 'CONFIRM_RECEIVED' | 'TRACK' | 'BUY_AGAIN' | null;
 
@@ -53,7 +53,7 @@ export function statusLabel(status: string): string {
 }
 
 /** Statuses after which the delivery stepper no longer applies (the badge and headline say it all). */
-export const terminalOrderStatuses: SellerOrderStatus[] = ['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'];
+export const terminalOrderStatuses: OrderStatus[] = ['CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'];
 
 /**
  * Progress for the order stepper. The reached step is the furthest of the current status and any timeline event,
@@ -76,7 +76,7 @@ export function orderProgress(order: Pick<OrderDetail, 'status' | 'timeline'>): 
 }
 
 /** One plain sentence about where the order is, for the top of the order detail screen. */
-export function orderHeadline(status: SellerOrderStatus): string {
+export function orderHeadline(status: OrderStatus): string {
   switch (status) {
     case 'PENDING_PAYMENT': return 'Waiting for your payment';
     case 'PAID': return 'Paid. Waiting for the seller to confirm';

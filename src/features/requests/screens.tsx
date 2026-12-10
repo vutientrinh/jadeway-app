@@ -7,10 +7,11 @@ import { formatDateTime } from '@/lib/dates';
 import { AppHeader, Button, EmptyState, ErrorState, ListItem, Money, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { type } from '@/theme/tokens';
-import { AmountKeypad } from '@/features/wallet/screens';
-import { useContacts } from '@/features/wallet/api';
-import type { Recipient } from '@/contracts/banking-types';
-import { useCreateRequest, useMoneyRequests, useRequestAction, type MoneyRequest } from './api';
+import { AmountKeypad } from '@/ui/amount-keypad';
+import { useContacts } from '@/lib/contacts';
+import type { Recipient } from '@/features/wallet/types';
+import { useCreateRequest, useMoneyRequests, useRequestAction } from './api';
+import type { MoneyRequest } from './types';
 import { requestAmountError, sendParamsForRequest } from './logic';
 
 function messageOf(cause: unknown, fallback: string) {

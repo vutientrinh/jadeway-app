@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import type { Wallet } from '@/contracts/banking-types';
+import type { Wallet } from './types';
 import { ScanScreen, SendScreen, TopUpScreen } from './screens';
 import { WalletStrip } from './wallet-strip';
 
@@ -23,7 +23,7 @@ jest.mock('./api', () => {
     useContacts: () => ({ ...idle, data: [] }),
     useTopUp: () => idle,
     useCreateTopUp: () => idle,
-    useSimulateTopUp: () => idle,
+    useBankSimTransfer: () => idle,
     useSendTransfer: () => idle,
     useConfirmTransfer: () => idle,
     useInvalidateWalletAfterTransfer: () => jest.fn(),

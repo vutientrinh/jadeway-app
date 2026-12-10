@@ -2,18 +2,18 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useContacts } from '@/features/wallet/api';
-import { useCreateRequest, useMoneyRequests, useRequestAction, type MoneyRequest } from './api';
+import { useContacts } from '@/lib/contacts';
+import { useCreateRequest, useMoneyRequests, useRequestAction } from './api';
+import type { MoneyRequest } from './types';
 import { sendParamsForRequest, requestAmountError } from './logic';
 import { NewRequestScreen, RequestsScreen } from './screens';
 
 jest.mock('./api', () => ({ useCreateRequest: jest.fn(), useMoneyRequests: jest.fn(), useRequestAction: jest.fn() }));
-jest.mock('@/features/wallet/api', () => ({ useContacts: jest.fn() }));
+jest.mock('@/lib/contacts', () => ({ useContacts: jest.fn() }));
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), apiRequest: jest.fn() }));
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('expo-haptics', () => ({ selectionAsync: jest.fn() }));
-// The wallet screens module pulls in the camera and QR stack; only the keypad is needed here.
-jest.mock('@/features/wallet/screens', () => {
+jest.mock('@/ui/amount-keypad', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return { AmountKeypad: ({ setAmount, onEdit }: { setAmount: (v: string) => void; onEdit: () => void }) => <Pressable accessibilityLabel="Enter 50000" onPress={() => { setAmount('50000'); onEdit(); }}><Text>keypad</Text></Pressable> };
 });

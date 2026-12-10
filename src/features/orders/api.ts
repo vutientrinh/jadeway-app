@@ -1,13 +1,11 @@
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
-import type { Cart, OrderDetail, PageResponse, ShopperOrder, ShopperOrderTab } from '@/contracts/commerce-types';
+import { orderKeys } from '@/lib/query-keys';
+import type { Cart } from '@/features/shop/types';
+import type { OrderDetail, ShopperOrder, ShopperOrderTab } from './types';
+import type { Page } from '@/lib/api/types';
 
 const pageSize = 10;
-export const orderKeys = {
-  all: ['commerce', 'orders'] as const,
-  list: (tab?: ShopperOrderTab) => ['commerce', 'orders', { tab, size: pageSize }] as const,
-  detail: (id: string) => ['commerce', 'order', id] as const,
-};
 
 function orderQuery(tab: ShopperOrderTab | undefined, page: number, size: number) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
@@ -17,9 +15,9 @@ function orderQuery(tab: ShopperOrderTab | undefined, page: number, size: number
 
 export function useOrders(tab?: ShopperOrderTab) {
   return useInfiniteQuery({
-    queryKey: orderKeys.list(tab),
+    queryKey: orderKeys.list(tab, pageSize),
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => apiRequest<PageResponse<ShopperOrder>>(orderQuery(tab, pageParam, pageSize)),
+    queryFn: ({ pageParam }) => apiRequest<Page<ShopperOrder>>(orderQuery(tab, pageParam, pageSize)),
     getNextPageParam: (lastPage) => lastPage.page + 1 < lastPage.totalPages ? lastPage.page + 1 : undefined,
   });
 }
@@ -27,7 +25,7 @@ export function useOrders(tab?: ShopperOrderTab) {
 export function useOrderCounts(tabs: (ShopperOrderTab | undefined)[]) {
   return useQueries({ queries: tabs.map((tab) => ({
     queryKey: ['commerce', 'orders', { tab, page: 0, size: 1 }],
-    queryFn: () => apiRequest<PageResponse<ShopperOrder>>(orderQuery(tab, 0, 1)),
+    queryFn: () => apiRequest<Page<ShopperOrder>>(orderQuery(tab, 0, 1)),
     staleTime: 30_000,
   })) });
 }

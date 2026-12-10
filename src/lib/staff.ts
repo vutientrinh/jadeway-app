@@ -4,7 +4,7 @@
  * account is staff, so no shopper route can be reached by tab, link or deep link.
  */
 import { useQuery } from '@tanstack/react-query';
-import type { User } from '@/contracts/banking-types';
+import type { User } from '@/features/account/types';
 import { apiRequest } from './api';
 import { useAuth } from './session';
 

@@ -20,19 +20,28 @@ The web storefront, seller portal and back office live in [jadeway-web](https://
 Money is always a decimal string (big.js), never a float. Payment, checkout and transfer requests
 send an `Idempotency-Key`, so a retry never charges twice.
 
-## Folder layout the app expects
+## The API and the mock server
 
-The app expects [jadeway-web](https://github.com/vutientrinh/jadeway-web) cloned next to it, for the mock API:
+The app talks to a backend over `EXPO_PUBLIC_API_URL` (default `http://<expo host>:4010/api`). Its API types are its own:
+`src/lib/api/types.ts` (Money, Page, ProblemDetail) and `src/features/<domain>/types.ts`, written from the backend
+contract (`jadeway-backend/docs/plan/`). Nothing is imported from the web.
+
+The **mock server is optional**. It is only needed to run the app against fake data while the backend does not serve
+the shopper API yet. It is shared with the web and lives in
+[jadeway-web](https://github.com/vutientrinh/jadeway-web) (`tools/mock-server`), so to use it clone jadeway-web next to
+this repo. It runs on its own port **4010**, with no conflict with the web dev server (5173, which uses in-browser
+MSW) or the backend (8081). Expo's Metro server also defaults to 8081, so start it with `npx expo start --port 8082` when the backend runs. Point the app at the mock or at the backend with
+`EXPO_PUBLIC_API_URL`.
 
 ```
 <workspace>/
   jadeway-app/      ← this app
-  jadeway-web/      ← web app; its tools/mock-server is the fake backend on :4010
+  jadeway-web/      ← only for the optional mock: tools/mock-server on :4010
 ```
 
 ## Run it
 
-1. Start the mock API, from this repo: `npm run mock`. This is the same as
+1. (Optional) start the mock API, from this repo: `npm run mock`. This is the same as
    `cd ../jadeway-web/tools/mock-server && npm install && npm run mock`.
 2. Install and start the app:
    ```bash
@@ -82,11 +91,23 @@ Tokens live only in `src/theme`; screens never use raw colours.
 ```
 app/              Expo Router routes: (auth), (tabs)/{index,wallet,cart,me}, categories,
                   product, shop, search, checkout, pay, order-success, orders, wallet/*, notifications
-src/lib/          API client, auth and session (expo-secure-store), query client, money and date helpers
-src/ui/           shared components: Button, Input, OtpInput, Money, Icon, StatusBadge, ...
+src/lib/api/      client.ts (requests, refresh, ApiError) and types.ts (Money, Id, Page<T>, ProblemDetail)
+src/lib/          auth and session (expo-secure-store), query client, query keys, money and date helpers
+src/ui/           shared components: Button, Input, OtpInput, Money, AmountKeypad, Icon, StatusBadge, ...
 src/theme/        tokens.ts (light/dark), theme.ts, fonts
-src/features/     shop, orders, wallet: screens, hooks, logic and tests
+src/features/<domain>/   account, orders, requests, returns, shop, wallet:
+                         types.ts (API types), api.ts (hooks), logic.ts, screens.tsx, tests
 ```
+
+Import rules (enforced by `eslint.config.mjs`):
+
+- A feature may import another feature only through its `types.ts` (`import type`). Shared code goes to `src/lib` or `src/ui`.
+- `src/ui`, `src/theme` and `src/config` import no feature.
+- No import from the web (`@web/*`, `**/jadeway-web/**`); API types live in `types.ts` files.
+- `import/no-cycle` is on for `src/features`, `src/lib` and `app`.
+- Routes in `app/` may import any feature. Orders and returns are joined there (`app/orders/*`).
+
+Dev-only: the "Simulate bank transfer (dev)" buttons and the `BANKSIM:` QR route show only in `__DEV__` builds.
 
 ## Stack
 
@@ -100,7 +121,7 @@ Run these from this folder before you push:
 ```bash
 npx tsc --noEmit
 npx expo lint          # 0 errors, 0 warnings
-npx jest               # 17 suites, 103 tests
+npx jest               # 35 suites, 209 tests
 npx expo export --platform web
 ```
 

@@ -1,6 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, apiRequestWithResponse, jsonBody } from '@/lib/api';
-import type { Page, Recipient, TopUp, Transaction, Transfer, Wallet } from '@/contracts/banking-types';
+import { contactsKey } from '@/lib/contacts';
+import type { Page } from '@/lib/api/types';
+import type { BankSimAccount, BankSimTransfer, Recipient, TopUp, Transaction, Transfer, Wallet, WalletQr } from './types';
+
+export { useContacts } from '@/lib/contacts';
 
 export type TransactionFilters = { type?: string; direction?: string; from?: string; to?: string };
 const statementSize = 20;
@@ -8,7 +12,7 @@ export const walletKeys = {
   wallet: ['wallet'] as const,
   recent: ['wallet', 'transactions', { page: 0, size: 5 }] as const,
   transactions: ['wallet', 'transactions'] as const,
-  contacts: ['wallet', 'contacts'] as const,
+  contacts: contactsKey,
   recipient: (phone: string) => ['wallet', 'recipient', phone] as const,
   transaction: (id: string) => ['wallet', 'transaction', id] as const,
   topUp: (id: string) => ['topup', id] as const,
@@ -42,17 +46,13 @@ export function useTransaction(id: string) {
   return useQuery({ queryKey: walletKeys.transaction(id), queryFn: () => apiRequest<Transaction>(`/wallets/me/transactions/${encodeURIComponent(id)}`), enabled: Boolean(id) });
 }
 
-export function useContacts() {
-  return useQuery({ queryKey: walletKeys.contacts, queryFn: () => apiRequest<Recipient[]>('/wallets/me/contacts') });
-}
-
 export function useRecipient(phone: string) {
   const normalized = phone.replace(/\D/g, '');
   return useQuery({ queryKey: walletKeys.recipient(normalized), queryFn: () => apiRequest<Recipient>(`/wallets/recipients/lookup?q=${encodeURIComponent(normalized)}`), enabled: false });
 }
 
 export function useQr() {
-  return useQuery({ queryKey: walletKeys.qr, queryFn: () => apiRequest<{ payload: string; userId: string; maskedName: string }>('/wallets/me/qr') });
+  return useQuery({ queryKey: walletKeys.qr, queryFn: () => apiRequest<WalletQr>('/wallets/me/qr') });
 }
 
 export function useTopUp(id: string) {
@@ -73,20 +73,25 @@ export function useCreateTopUp() {
   });
 }
 
-export function useSimulateTopUp() {
+/**
+ * DEV / DEMO ONLY: moves money from the shopper's mock bank account to a top-up reference through the bank
+ * simulator (`/bank-sim/*` on the mock server or the backend simulator). Not a product flow: callers must sit
+ * behind `__DEV__`. The bank-sim endpoints are called here and nowhere else.
+ */
+export function useBankSimTransfer() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ wallet, topUp, idempotencyKey }: { wallet: Wallet; topUp: TopUp; idempotencyKey: string }) => {
-      const accounts = await apiRequest<{ id: string; accountNo: string; balance: string }[]>('/bank-sim/accounts');
-      const source = accounts.find((account) => account.id === wallet.id);
+    mutationFn: async ({ walletId, reference, amount, idempotencyKey }: { walletId: string; reference: string; amount: string; idempotencyKey: string }) => {
+      const accounts = await apiRequest<BankSimAccount[]>('/bank-sim/accounts');
+      const source = accounts.find((account) => account.id === walletId);
       if (!source) throw new Error('Mock bank account is unavailable for this wallet.');
-      return apiRequest<{ id: string; status: string; reference: string }>('/bank-sim/transfers', {
+      return apiRequest<BankSimTransfer>('/bank-sim/transfers', {
         method: 'POST', headers: { 'Idempotency-Key': idempotencyKey },
-        body: jsonBody({ fromAccountId: source.id, toReference: topUp.reference, amount: topUp.amount }),
+        body: jsonBody({ fromAccountId: source.id, toReference: reference, amount }),
       });
     },
-    onSuccess: (_, input) => {
-      void client.invalidateQueries({ queryKey: walletKeys.topUp(input.topUp.id) });
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['topup'] });
       void client.invalidateQueries({ queryKey: walletKeys.wallet });
       void client.invalidateQueries({ queryKey: walletKeys.transactions });
     },

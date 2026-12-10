@@ -9,10 +9,9 @@ import { fontFamily, radius, type, withAlpha } from '@/theme/tokens';
 import { formatDate, formatDateTime } from '@/lib/dates';
 import { ApiError } from '@/lib/api';
 import { useBuyAgain, useOrder, useOrderAction, useOrderCounts, useOrders } from './api';
-import { useMyReturns } from '@/features/returns/api';
-import { returnsByOrder } from '@/features/returns/logic';
 import { initialOrderTab, orderHeadline, receivedLabel, type ReceiptFields, orderProgress, orderSubtotal, primaryOrderAction, statusLabel, terminalOrderStatuses, type ProgressStep } from './logic';
-import type { OrderDetail, ShopperOrderTab } from '@/contracts/commerce-types';
+import type { OrderDetail, ShopperOrderTab } from './types';
+import type { ReturnSummary } from '@/features/returns/types';
 
 const tabs: { key: string; label: string; value?: ShopperOrderTab }[] = [
   { key: 'ALL', label: 'All' }, { key: 'TO_PAY', label: 'To pay', value: 'TO_PAY' },
@@ -23,7 +22,8 @@ const tabs: { key: string; label: string; value?: ShopperOrderTab }[] = [
 const mono = { fontFamily: fontFamily.mono } as const;
 const actionLabels = { PAY: 'Pay now', CONFIRM_RECEIVED: 'Confirm received', TRACK: 'Track order', BUY_AGAIN: 'Buy again' } as const;
 
-export function OrdersScreen() {
+/** `returnByOrder`: order id → its latest return; the route supplies it so orders never import the returns feature. */
+export function OrdersScreen({ returnByOrder }: { returnByOrder: Map<string, ReturnSummary> }) {
   const router = useRouter();
   const colors = useTokens();
   const params = useLocalSearchParams<{ tab?: string }>();
@@ -36,8 +36,6 @@ export function OrdersScreen() {
   const orders = useOrders(tab);
   const counts = useOrderCounts(tabs.map((item) => item.value));
   const buyAgain = useBuyAgain();
-  const returns = useMyReturns();
-  const returnByOrder = useMemo(() => returnsByOrder(returns.data?.content), [returns.data]);
   const rows = useMemo(() => orders.data?.pages.flatMap((page) => page.content) ?? [], [orders.data]);
   const unauthorized = orders.error instanceof ApiError && orders.error.status === 401;
 
@@ -155,13 +153,12 @@ function Row({ label, children, strong = false }: { label: string; children: Rea
 
 const isZero = (value: string | undefined) => !value || new BigJs(value).eq(0);
 
-export function OrderDetailScreen() {
+export function OrderDetailScreen({ orderReturn }: { orderReturn?: ReturnSummary }) {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const colors = useTokens();
   const query = useOrder(id);
   const action = useOrderAction();
-  const orderReturn = returnsByOrder(useMyReturns().data?.content).get(id);
   const [sheet, setSheet] = useState<'confirm' | 'cancel' | null>(null);
   const [reason, setReason] = useState('');
   const [copied, setCopied] = useState(false);

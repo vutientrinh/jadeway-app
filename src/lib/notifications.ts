@@ -1,8 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
-import type { NotificationKind, PageResponse, ShopperNotification } from '@/contracts/commerce-types';
 import { apiRequest } from './api';
+import type { Id, IsoDateTime, Page } from './api/types';
 import { useAuth } from './session';
 import type { IconName } from '@/ui/icon';
+
+export type NotificationKind = 'ORDER' | 'PAYMENT' | 'WALLET' | 'ACCOUNT';
+
+/** `GET /me/notifications` item. */
+export interface ShopperNotification {
+  id: Id;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  href: string;
+  createdAt: IsoDateTime;
+  readAt: IsoDateTime | null;
+}
 
 export function notificationTarget(href: string | null | undefined): string | null {
   if (!href) return null;
@@ -61,7 +74,7 @@ export const notificationIcons: Record<NotificationKind, IconName> = {
 
 /** Shared by the Notifications screen and the BrandBar bell, so both read one cache entry. */
 export const NOTIFICATIONS_KEY = ['me', 'notifications'] as const;
-export const fetchNotifications = () => apiRequest<PageResponse<ShopperNotification>>('/me/notifications?size=50');
+export const fetchNotifications = () => apiRequest<Page<ShopperNotification>>('/me/notifications?size=50');
 
 /** Unread notifications for the bell badge; 0 for guests and until loaded. */
 export function useUnreadNotificationCount(): number {

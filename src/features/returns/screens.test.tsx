@@ -2,7 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadFile } from '@/lib/uploads';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { ReturnDetail } from './api';
+import type { ReturnDetail } from './types';
 import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
 import { NewReturnScreen, ReturnDetailScreen } from './screens';
 
@@ -36,14 +36,14 @@ describe('ReturnDetailScreen', () => {
     expect(screen.getByText('Withdraw request')).toBeTruthy();
     expect(screen.queryByText('Ask support to review')).toBeNull();
   });
-  it('shows the evidence photos from the private-file urls (and still reads plain strings)', async () => {
+  it('shows the evidence photos from the private-file urls ', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'r1' } as never);
     const file = (url: string) => ({ objectKey: 'return-evidence/a', name: 'a.jpg', contentType: 'image/jpeg', size: 10, url, expiresAt: '2026-12-10T10:00:00Z' });
-    jest.mocked(useReturn).mockReturnValue({ data: detail({ photos: [file('http://x/api/_mock/uploads/u1'), 'http://x/legacy.jpg'] }), isLoading: false, isError: false } as never);
+    jest.mocked(useReturn).mockReturnValue({ data: detail({ photos: [file('http://x/api/_mock/uploads/u1'), file('http://x/second.jpg')] }), isLoading: false, isError: false } as never);
     const screen = await render(<ReturnDetailScreen />);
     expect(screen.getByText('2 photos attached')).toBeTruthy();
     expect(screen.getByLabelText('Return photo 1').props.source).toEqual({ uri: 'http://x/api/_mock/uploads/u1' });
-    expect(screen.getByLabelText('Return photo 2').props.source).toEqual({ uri: 'http://x/legacy.jpg' });
+    expect(screen.getByLabelText('Return photo 2').props.source).toEqual({ uri: 'http://x/second.jpg' });
   });
   it('shows the seller reason and the escalate action after a rejection', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ id: 'r1' } as never);

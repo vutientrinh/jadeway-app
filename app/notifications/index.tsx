@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { View } from 'react-native';
-import type { ShopperNotification } from '@/contracts/commerce-types';
+import type { ShopperNotification } from '@/lib/notifications';
 import { apiRequest, jsonBody } from '@/lib/api';
 import { fetchNotifications, groupNotificationsByDay, NOTIFICATIONS_KEY, notificationAge, notificationIcons, notificationTarget } from '@/lib/notifications';
 import { useTokens } from '@/theme/theme';

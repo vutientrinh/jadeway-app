@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { useRouter } from 'expo-router';
-import type { Campaign } from '@/contracts/commerce-types';
+import type { Campaign } from '@/lib/campaigns';
 import { parseCampaigns } from '@/lib/campaigns';
 import { CampaignStrip } from './campaign-strip';
 

@@ -1,4 +1,4 @@
-import type { MoneyRequest } from './api';
+import type { MoneyRequest } from './types';
 
 /** Params for `/wallet/send` so accepting a request lands on the amount review with everything filled in. */
 export function sendParamsForRequest(request: MoneyRequest): Record<string, string> {

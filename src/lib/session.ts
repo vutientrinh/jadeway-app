@@ -1,11 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import type { AuthTokens } from './api/types';
 import { deleteItemAsync, getItemAsync, setItemAsync } from './secure-storage';
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn?: number;
-}
+export type { AuthTokens };
 
 type SessionState = { authenticated: boolean; initialized: boolean };
 let state: SessionState = { authenticated: false, initialized: false };
