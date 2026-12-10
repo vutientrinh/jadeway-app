@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import { Animated, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -65,8 +65,15 @@ export function useOnline() {
  * Screen header. Two styles, used the same way on every screen:
  * - `large` for tab roots (Home, Wallet, Cart, Me) and My orders: h1 title, no divider.
  * - default (compact) for pushed screens: back button + h3 title + hairline divider.
- * `right` takes `IconButton`s (bell, share, filter). `onBack` without a handler falls back to `router.back()`.
+ * `right` takes `IconButton`s (bell, share, filter); they sit 12 pt closer to the edge so their glyph lines up with the 16 pt margin.
+ * Any other child (a text `Button`, a `Checkbox`) keeps the full 16 pt margin. `onBack` without a handler falls back to `router.back()`.
  */
+/** True when every child of `right` is an `IconButton` (which carries its own 12 pt padding). */
+function onlyIconButtons(node: ReactNode): boolean {
+  const children = Children.toArray(node);
+  return children.length > 0 && children.every((child) => isValidElement(child) && (child.type === IconButton || (child.type === Fragment && onlyIconButtons((child.props as { children?: ReactNode }).children))));
+}
+
 export function AppHeader({ title, subtitle, onBack, right, large = false }: { title: string; subtitle?: string; onBack?: (() => void) | true; right?: ReactNode; large?: boolean }) {
   const router = useRouter();
   const tokens = useTokens();
@@ -74,7 +81,7 @@ export function AppHeader({ title, subtitle, onBack, right, large = false }: { t
   return <View style={{ minHeight: large ? 64 : 56, paddingTop: large ? 8 : 0, flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: large ? 0 : StyleSheet.hairlineWidth, borderBottomColor: tokens.border }}>
     {back ? <IconButton icon="ChevronLeft" accessibilityLabel="Go back" onPress={back} style={{ marginLeft: -12 }} /> : null}
     <View style={{ flex: 1 }}><Text accessibilityRole="header" numberOfLines={1} style={[large ? type.h1 : type.h3, { color: tokens.foreground }]}>{title}</Text>{subtitle ? <Text numberOfLines={1} style={[type.small, { color: tokens.mutedForeground }]}>{subtitle}</Text> : null}</View>
-    {right ? <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: -12 }}>{right}</View> : null}
+    {right ? <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0, marginRight: onlyIconButtons(right) ? -12 : 0 }}>{right}</View> : null}
   </View>;
 }
 
@@ -209,6 +216,7 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
 /**
  * Full-bleed list row with a divider. `chevron` marks rows that navigate.
  * - `inset`: adds 16 pt side padding, for rows inside a `ListGroup` (edge-to-edge block).
+ * - Long title/subtitle wrap inside the middle column; `leading` and `trailing` never shrink, so a time or amount is never cut off.
  * - `dividerInset`: indents the divider so it starts under the text, not under the leading icon.
  * - `destructive`: title in the destructive colour (e.g. "Sign out" row that opens a confirm sheet).
  */
@@ -216,9 +224,9 @@ export function ListItem({ title, subtitle, leading, trailing, onPress, chevron 
   const tokens = useTokens();
   return <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={accessibilityLabel} disabled={!onPress} onPress={onPress}
     style={({ pressed }) => ({ minHeight: 56, paddingVertical: 10, paddingHorizontal: inset ? 16 : 0, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: pressed ? tokens.muted : 'transparent' })}>
-    {leading}
-    <View style={{ flex: 1, gap: 2 }}><Text style={[type.body, { color: destructive ? tokens.destructive : tokens.foreground, fontWeight: '500' }]}>{title}</Text>{subtitle ? <Text style={[type.small, { color: tokens.mutedForeground }]}>{subtitle}</Text> : null}</View>
-    {trailing}
+    {leading ? <View style={{ flexShrink: 0 }}>{leading}</View> : null}
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}><Text style={[type.body, { color: destructive ? tokens.destructive : tokens.foreground, fontWeight: '500' }]}>{title}</Text>{subtitle ? <Text style={[type.small, { color: tokens.mutedForeground }]}>{subtitle}</Text> : null}</View>
+    {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : null}
     {chevron ? <Icon name="ChevronRight" size={20} color={tokens.mutedForeground} /> : null}
     {divider ? <View pointerEvents="none" style={{ position: 'absolute', bottom: 0, right: 0, left: dividerInset, height: StyleSheet.hairlineWidth, backgroundColor: tokens.border }} /> : null}
   </Pressable>;
