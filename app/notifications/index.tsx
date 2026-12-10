@@ -30,12 +30,12 @@ export default function NotificationsScreen() {
   };
   const row = (item: ShopperNotification, index: number, list: ShopperNotification[]) => {
     const isUnread = !item.readAt;
-    return <ListItem key={item.id} divider={index < list.length - 1} onPress={() => open(item)}
+    return <ListItem key={item.id} inset dividerInset={48} divider={index < list.length - 1} onPress={() => open(item)}
       accessibilityLabel={`${isUnread ? 'Unread. ' : ''}${item.title}. ${item.body}`}
       leading={<Icon name={notificationIcons[item.kind]} size={20} color={tokens.mutedForeground} />}
       title={item.title} subtitle={item.body}
       trailing={<View style={{ alignItems: 'flex-end', gap: 6 }}>
-        <AppText variant="caption" tone="muted">{notificationAge(item.createdAt)}</AppText>
+        <AppText variant="caption" tone="muted" numberOfLines={1}>{notificationAge(item.createdAt)}</AppText>
         {isUnread ? <View accessibilityLabel="Unread" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tokens.primary }} /> : null}
       </View>} />;
   };
