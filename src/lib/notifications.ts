@@ -8,6 +8,11 @@ export function notificationTarget(href: string | null | undefined): string | nu
   if (!href) return null;
   const order = /^\/(?:me\/)?orders\/([^/?#]+)/.exec(href);
   if (order) return `/orders/${order[1]}`;
+  const ret = /^\/(?:me\/)?returns\/([^/?#]+)/.exec(href);
+  if (ret) return `/returns/${ret[1]}`;
+  const tx = /^\/wallet\/transactions?\/([^/?#]+)/.exec(href);
+  if (tx) return `/wallet/transaction/${tx[1]}`;
+  if (href.startsWith('/wallet/request')) return '/wallet/request';
   if (href.startsWith('/wallet/statement')) return '/wallet/statement';
   if (href.startsWith('/wallet/top-up')) return '/wallet/top-up';
   if (href === '/orders' || href === '/me/orders') return '/orders';
@@ -26,6 +31,25 @@ export function groupNotifications(items: ShopperNotification[], now = new Date(
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const today = items.filter((item) => Date.parse(item.createdAt) >= start);
   return { today, earlier: items.filter((item) => !today.includes(item)) };
+}
+
+export type NotificationSection = { key: string; label: string; items: ShopperNotification[] };
+
+/** Day sections, newest first: Today, Yesterday, then one section per older calendar day. */
+export function groupNotificationsByDay(items: ShopperNotification[], now = new Date(), locale = 'en-US'): NotificationSection[] {
+  const day = (time: number) => { const d = new Date(time); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const today = day(now.getTime());
+  const yesterday = day(today - 12 * 3600_000);
+  const sections: NotificationSection[] = [];
+  for (const item of items) {
+    const start = day(Date.parse(item.createdAt));
+    if (Number.isNaN(start)) continue;
+    const label = start >= today ? 'Today' : start === yesterday ? 'Yesterday' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(start);
+    const last = sections[sections.length - 1];
+    if (last && last.key === String(start >= today ? today : start)) last.items.push(item);
+    else sections.push({ key: String(start >= today ? today : start), label, items: [item] });
+  }
+  return sections;
 }
 
 export const notificationIcons: Record<NotificationKind, IconName> = {

@@ -6,17 +6,16 @@ import { BeVietnamPro_600SemiBold } from '@expo-google-fonts/be-vietnam-pro/600S
 import { BeVietnamPro_700Bold } from '@expo-google-fonts/be-vietnam-pro/700Bold';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, type ErrorBoundaryProps } from 'expo-router';
+import { useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { useAuthGuard } from '@/lib/auth-guard';
+import { ActivityIndicator, View } from 'react-native';
+import { GuardedStack } from '@/features/account/GuardedStack';
 import { queryClient } from '@/lib/query-client';
 import { runStartup } from '@/lib/startup';
 import { useThemePreference, useTokens } from '@/theme/theme';
-import { type } from '@/theme/tokens';
 import { Button, EmptyState, Screen } from '@/ui';
 
 /** Last-resort screen for a render crash. The error itself is not shown (it may hold personal data). */
@@ -27,21 +26,6 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-/** Renders the navigator and hides protected routes from guests while `useAuthGuard` sends them to login. */
-function GuardedStack() {
-  const blocked = useAuthGuard();
-  const tokens = useTokens();
-  return <View style={{ flex: 1, backgroundColor: tokens.background }}>
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: tokens.background } }}>
-      <Stack.Screen name="(tabs)" />
-    </Stack>
-    {blocked ? <View accessibilityLiveRegion="polite" style={[StyleSheet.absoluteFill, { backgroundColor: tokens.background, alignItems: 'center', justifyContent: 'center', gap: 12 }]}>
-      <ActivityIndicator color={tokens.primary} />
-      <Text style={[type.small, { color: tokens.mutedForeground }]}>Checking your session…</Text>
-    </View> : null}
-  </View>;
-}
 
 export default function RootLayout() {
   const { colorScheme } = useThemePreference();

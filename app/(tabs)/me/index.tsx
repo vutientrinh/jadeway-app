@@ -9,9 +9,9 @@ import { useWallet } from '@/features/wallet/api';
 import { apiRequest, logout } from '@/lib/api';
 import { formatBadgeCount } from '@/lib/badge';
 import { queryClient } from '@/lib/query-client';
-import { AppHeader, BottomSheet, BrandBar, Button, ErrorState, Icon, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, SegmentedControl, Skeleton, StatusBadge, type IconName } from '@/ui';
+import { AppHeader, BottomSheet, BrandBar, Button, ErrorState, Icon, IconTile, ListGroup, ListItem, Money, PressableScale, Screen, SectionHeader, Skeleton, StatusBadge, type IconName } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
-import { setThemePreference, useThemePreference, useTokens } from '@/theme/theme';
+import { useTokens } from '@/theme/theme';
 import { fontFamily, radius, type } from '@/theme/tokens';
 
 /** Order shortcuts: the four states a shopper checks most. Counts share the cache of the My orders tabs. */
@@ -24,7 +24,9 @@ const orderStates: { tab: ShopperOrderTab; label: string; icon: IconName }[] = [
 
 const accountRows: { href: Href; label: string; icon: IconName }[] = [
   { href: '/me/addresses', label: 'Addresses', icon: 'MapPin' },
+  { href: '/me/security', label: 'Security', icon: 'Lock' },
   { href: '/notifications', label: 'Notifications', icon: 'Bell' },
+  { href: '/me/settings', label: 'Settings', icon: 'Settings' },
   { href: '/me/help', label: 'Help', icon: 'CircleQuestionMark' },
 ];
 
@@ -44,7 +46,6 @@ function OrderStateTile({ label, icon, count, onPress }: { label: string; icon: 
 export default function MeScreen() {
   const router = useRouter();
   const tokens = useTokens();
-  const { preference } = useThemePreference();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const userQuery = useQuery({ queryKey: ['me'], queryFn: () => apiRequest<User>('/me'), staleTime: 30_000 });
   const wallet = useWallet();
@@ -87,13 +88,10 @@ export default function MeScreen() {
       </ListGroup>
 
       <ListGroup label="Account">
+        <ListItem inset dividerInset={68} title="Verify account" subtitle={verified ? `Tier ${user?.kycTier} identity` : 'Identity check not done yet'} leading={<IconTile icon="ShieldCheck" tone={verified ? 'success' : 'muted'} />}
+          trailing={userQuery.isPending ? <Skeleton width={72} height={18} /> : user ? <StatusBadge status={verified ? 'VERIFIED' : 'PENDING_REVIEW'} tone={verified ? 'success' : 'warning'} icon={verified ? 'ShieldCheck' : 'ShieldExclamationPoint'} label={verified ? 'Verified' : 'Not verified'} /> : null} />
         {accountRows.map((row, index) => <ListItem key={row.label} inset dividerInset={68} divider={index < accountRows.length - 1} chevron title={row.label} onPress={() => router.push(row.href)} leading={<IconTile icon={row.icon} />} />)}
       </ListGroup>
-
-      <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={[type.caption, { color: tokens.mutedForeground }]}>Appearance</Text>
-        <SegmentedControl label="Appearance" selected={preference} onChange={(value) => { if (value === 'system' || value === 'light' || value === 'dark') void setThemePreference(value); }} items={[{ key: 'system', label: 'Match device' }, { key: 'light', label: 'Light' }, { key: 'dark', label: 'Dark' }]} />
-      </View>
 
       {user ? <ListGroup>
         <ListItem inset divider={false} destructive title="Sign out" onPress={() => setConfirmSignOut(true)} leading={<IconTile icon="LogOut" tone="destructive" />} />
