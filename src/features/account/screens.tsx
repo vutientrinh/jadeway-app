@@ -7,11 +7,11 @@ import { queryClient } from '@/lib/query-client';
 import { useNotificationPreferences } from '@/lib/preferences';
 import { setThemePreference, useThemePreference, useTokens } from '@/theme/theme';
 import { radius, type } from '@/theme/tokens';
-import { AppHeader, BottomSheet, Button, EmptyState, ErrorState, IconTile, ListGroup, ListItem, PasswordToggle, Screen, SegmentedControl, Skeleton, Switch, TextField } from '@/ui';
+import { AppHeader, BottomSheet, Button, EmptyState, ErrorState, IconTile, ListGroup, ListItem, PasswordToggle, Screen, SegmentedControl, Skeleton, Switch, TextField, type IconName } from '@/ui';
 import { FormAlert } from '@/ui/auth';
 import { brand } from '@/config/brand';
 import { signOutAllDevices, useChangePassword, useRevokeSession, useSessions, useSignOutOthers } from './api';
-import { lastActive, passwordErrors } from './logic';
+import { deviceKind, lastActive, passwordErrors, type DeviceKind } from './logic';
 
 function ChangePassword() {
   const tokens = useTokens();
@@ -43,6 +43,8 @@ function ChangePassword() {
   </View>;
 }
 
+const deviceIcon: Record<DeviceKind, IconName> = { phone: 'Smartphone', tablet: 'Tablet', desktop: 'Monitor', browser: 'Globe' };
+
 function Sessions({ onSignOutAll }: { onSignOutAll: () => void }) {
   const tokens = useTokens();
   const sessions = useSessions();
@@ -55,7 +57,7 @@ function Sessions({ onSignOutAll }: { onSignOutAll: () => void }) {
     {sessions.isPending ? <View style={{ gap: 12 }}><Skeleton height={56} /><Skeleton height={56} /></View> : null}
     {sessions.isError ? <ErrorState message="Your devices could not be loaded." retry={() => { void sessions.refetch(); }} /> : null}
     {sessions.data ? <ListGroup>
-      {list.map((item, index) => <ListItem key={item.id} inset dividerInset={68} divider={index < list.length - 1} leading={<IconTile icon={item.platform === 'Mobile app' ? 'Smartphone' : 'Monitor'} tone={item.current ? 'success' : 'muted'} />}
+      {list.map((item, index) => <ListItem key={item.id} inset dividerInset={68} divider={index < list.length - 1} leading={<IconTile icon={deviceIcon[deviceKind(item)]} tone={item.current ? 'success' : 'muted'} />}
         title={item.current ? 'This device' : item.device} subtitle={`${item.current ? 'Active now' : lastActive(item.lastActiveAt)} · ${item.location}`}
         trailing={item.current ? null : <Button title="Sign out" size="sm" variant="ghost" loading={revoke.isPending && revoke.variables === item.id} accessibilityLabel={`Sign out ${item.device}`} onPress={() => revoke.mutate(item.id)} />} />)}
     </ListGroup> : null}

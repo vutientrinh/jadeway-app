@@ -11,7 +11,7 @@ import { ApiError } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import type { ReturnReason, ReturnRefundTo } from './types';
 import { useReturnPhotos, type ReturnPhoto } from './photos';
-import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
+import { useCancelReturn, useDeliveredOrders, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
 import { canSubmitReturn, maxReturnPhotos, photoUrl, reasonLabel, reasonOptions, refundTotal, returnHeadline, selectedItems, timelineLabel } from './logic';
 
 const refundOptions: { value: ReturnRefundTo; label: string; hint: string }[] = [
@@ -91,7 +91,7 @@ function PhotoTile({ photo, index, onRemove, onRetry }: { photo: ReturnPhoto; in
   </View>;
 }
 
-export function NewReturnScreen() {
+function NewReturnForm() {
   const { order: orderId = '' } = useLocalSearchParams<{ order?: string }>();
   const router = useRouter();
   const colors = useTokens();
@@ -302,4 +302,36 @@ export function ReturnDetailScreen() {
       <Button title="Send to support" disabled={!note.trim()} loading={escalate.isPending} onPress={() => void confirmEscalate().catch(() => undefined)} />
     </BottomSheet>
   </Screen>;
+}
+
+/** No `?order=`: list the delivered orders that can still be returned (TASK-074 A-E6). */
+function ReturnPicker() {
+  const router = useRouter();
+  const colors = useTokens();
+  const orders = useDeliveredOrders();
+  const list = (orders.data?.content ?? []).filter((order) => order.actions.includes('RETURN'));
+  return <Screen refreshing={orders.isRefetching} onRefresh={() => { void orders.refetch(); }}>
+    <AppHeader title="Return items" onBack={() => router.back()} />
+    <View style={{ gap: 12, paddingTop: 8 }}>
+      {orders.isPending ? <><Skeleton height={72} /><Skeleton height={72} /></> : null}
+      {orders.isError ? <ErrorState message="Your orders could not be loaded." retry={() => { void orders.refetch(); }} /> : null}
+      {orders.data && list.length === 0 ? <EmptyState icon="Package" title="No orders to return" description="Delivered orders you can still return show up here." action={<Button title="Go to my orders" variant="secondary" onPress={() => router.replace('/orders')} />} /> : null}
+      {list.length ? <>
+        <Text style={[type.body, { color: colors.mutedForeground }]}>Pick the order you want to return.</Text>
+        {list.map((order) => <View key={order.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <CatalogImage uri={order.itemsPreview[0]?.imageUrl ?? ''} size={56} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text numberOfLines={1} style={[type.body, { color: colors.foreground, fontWeight: '600' }]}>{order.itemsPreview[0]?.name ?? order.orderNumber}</Text>
+            <Text numberOfLines={1} style={[type.small, { color: colors.mutedForeground }]}>{order.orderNumber} · {order.itemCount} item{order.itemCount === 1 ? '' : 's'} · {order.seller.name}</Text>
+          </View>
+          <Button title="Return" size="sm" variant="secondary" accessibilityLabel={`Return items from order ${order.orderNumber}`} onPress={() => router.push({ pathname: '/returns/new', params: { order: order.id } })} />
+        </View>)}
+      </> : null}
+    </View>
+  </Screen>;
+}
+
+export function NewReturnScreen() {
+  const { order = '' } = useLocalSearchParams<{ order?: string }>();
+  return order ? <NewReturnForm /> : <ReturnPicker />;
 }
