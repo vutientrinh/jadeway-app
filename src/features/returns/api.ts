@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
 import type { Page } from '@/lib/api/types';
 import { orderKeys } from '@/lib/query-keys';
+import type { ShopperOrder } from '@/features/orders/types';
 import type { ReturnCreate, ReturnDetail, ReturnSummary, Returnable } from './types';
 import { isReturnOpen, returnPollInterval } from './logic';
 
@@ -11,6 +12,11 @@ export const returnKeys = {
   list: ['commerce', 'returns', 'list'] as const,
   detail: (id: string) => ['commerce', 'return', id] as const,
 };
+
+/** Delivered orders (the picker keeps those that still offer `RETURN`). */
+export function useDeliveredOrders() {
+  return useQuery({ queryKey: [...orderKeys.all, 'returnable-picker'], queryFn: () => apiRequest<Page<ShopperOrder>>('/me/orders?tab=DELIVERED&page=0&size=20') });
+}
 
 export function useReturnable(orderId: string) {
   return useQuery({

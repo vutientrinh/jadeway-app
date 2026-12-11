@@ -189,6 +189,11 @@ export function SearchScreen() {
   const showResults = Boolean(query || category);
   const total = results.data?.pages[0]?.totalElements;
   const noResults = showResults && !results.isLoading && !results.isError && !filtered.length;
+  const idle = !query && !category;
+  const trendingQuery = useProducts({ sort: 'best_selling', size: 6 }, idle);
+  const trending = trendingQuery.data?.pages[0]?.content.slice(0, 6) ?? [];
+  const home = useHome();
+  const dealProducts = home.data?.deals ?? [];
   const rootCategories = (categories.data ?? []).filter((item) => !item.parentId);
   const pickCategory = (slug: string) => { setCategory(slug); setQuery(''); setText(''); pushParams({ category: slug, q: '' }); };
   return <Screen scroll={false} style={{ padding: 0 }}>
@@ -208,7 +213,10 @@ export function SearchScreen() {
       {!query && recent.length ? <View>
         {/* "Clear" acts in place, so it is a small button: `SectionHeader`'s action is a link with a chevron. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><View style={{ flex: 1 }}><SectionHeader title="Recent searches" /></View><Button title="Clear" accessibilityLabel="Clear recent searches" variant="ghost" size="sm" onPress={() => setRecent([])} /></View>{recent.map((item, index) => <ListItem key={item} title={item} divider={index < recent.length - 1} leading={<Icon name="Clock" size={18} color={tokens.mutedForeground} />} onPress={() => { setText(item); setQuery(item); }} />)}</View> : null}
-      {!query && !recent.length && !category ? <View><SectionHeader title="Popular categories" /><View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>{rootCategories.map((item) => <CategoryChip key={item.id} label={item.name} onPress={() => pickCategory(item.slug)} />)}</View></View> : null}
+      {!query && !recent.length && !category ? <View><SectionHeader title="Recent searches" /><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="Clock" size={18} color={tokens.mutedForeground} /><Text style={[type.small, { color: tokens.mutedForeground, flex: 1 }]}>Your searches will show up here.</Text></View></View> : null}
+      {!query && !category ? <View><SectionHeader title="Popular categories" /><View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>{rootCategories.map((item) => <CategoryChip key={item.id} label={item.name} onPress={() => pickCategory(item.slug)} />)}</View></View> : null}
+      {!query && !category && trending.length ? <View><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Icon name="TrendingUp" size={18} color={tokens.mutedForeground} /><View style={{ flex: 1 }}><SectionHeader title="Trending" /></View></View><View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 }}>{trending.map((item) => <CategoryChip key={item.id} label={item.name} onPress={() => { setText(item.name); setQuery(item.name); pushParams({ q: item.name }); }} />)}</View></View> : null}
+      {!query && !category && dealProducts.length ? <View><SectionHeader title="Deals today" /><ProductRail products={dealProducts} /></View> : null}
       {showResults && !(noResults && !filtersActive) ? <View style={{ gap: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[type.small, { color: tokens.mutedForeground, flex: 1 }]} numberOfLines={1}>{results.isLoading ? 'Searching…' : <><Text style={{ color: tokens.foreground, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{location ? filtered.length : total ?? 0}</Text> result{(location ? filtered.length : total) === 1 ? '' : 's'}</>}</Text>
@@ -541,6 +549,7 @@ export function CheckoutScreen() {
   const [addressSheet, setAddressSheet] = useState(false);
   const [addressDraft, setAddressDraft] = useState({ recipient: '', phone: '', address: '' });
   const [addressError, setAddressError] = useState('');
+  const [addingAddress, setAddingAddress] = useState(false);
   const [barHeight, setBarHeight] = useState(88);
   const idempotency = useRef({ fingerprint: '', key: '' });
   const rawIds = queryParams(params.cartItemIds);
@@ -562,7 +571,7 @@ export function CheckoutScreen() {
   const selectedPaymentMethod = paymentMethod ?? (walletEnough ? 'WALLET' : 'VIETQR');
   const addNewAddress = () => {
     setAddressError('');
-    createAddress.mutate(addressDraft, { onSuccess: (address) => { setAddressSheet(false); setAddressId(address.id); setAddressDraft({ recipient: '', phone: '', address: '' }); }, onError: (error) => setAddressError(getErrorMessage(error)) });
+    createAddress.mutate(addressDraft, { onSuccess: (address) => { setAddressSheet(false); setAddingAddress(false); setAddressId(address.id); setAddressDraft({ recipient: '', phone: '', address: '' }); }, onError: (error) => setAddressError(getErrorMessage(error)) });
   };
   const placeOrder = () => {
     if (!quoteResult || !selectedAddressId || !stableIds.length) return;
@@ -577,14 +586,16 @@ export function CheckoutScreen() {
   const overlay = <>
     {quoteResult ? <BottomBar onHeight={setBarHeight} amount={quoteResult.total} action={{ title: 'Place order', loading: checkout.isPending || quote.isPending, disabled: !canPlace, onPress: placeOrder }} />
       : needsAddress ? <BottomBar onHeight={setBarHeight} action={{ title: 'Add delivery address', icon: 'MapPin', onPress: () => setAddressSheet(true) }} /> : null}
-    <BottomSheet visible={addressSheet} title="Delivery address" onClose={() => setAddressSheet(false)}>
+    <BottomSheet visible={addressSheet} title="Delivery address" onClose={() => { setAddressSheet(false); setAddingAddress(false); }}>
       {addresses.data?.length ? <View>{addresses.data.map((address) => <OptionRow key={address.id} selected={address.id === selectedAddressId} label={`${address.recipient} · ${address.phone}`} detail={address.address} onPress={() => { setAddressId(address.id); setAddressSheet(false); }} />)}</View> : null}
+      {addresses.data?.length && !addingAddress ? <Button title="Add address" icon="Plus" variant="secondary" onPress={() => setAddingAddress(true)} /> : <>
       <AppText variant="small" style={{ fontWeight: '600' }}>Add a new address</AppText>
       <TextField label="Recipient" value={addressDraft.recipient} onChangeText={(recipient) => setAddressDraft((current) => ({ ...current, recipient }))} autoComplete="name" />
       <TextField label="Phone" value={addressDraft.phone} onChangeText={(phone) => setAddressDraft((current) => ({ ...current, phone }))} keyboardType="phone-pad" autoComplete="tel" />
       <TextField label="Address" value={addressDraft.address} onChangeText={(address) => setAddressDraft((current) => ({ ...current, address }))} autoComplete="street-address" />
       {addressError ? <Notice tone="destructive">{addressError}</Notice> : null}
       <Button title="Save address" loading={createAddress.isPending} onPress={addNewAddress} disabled={!addressDraft.recipient || !addressDraft.phone || !addressDraft.address} />
+      </>}
     </BottomSheet>
   </>;
   return <ScrollWithOverlay overlay={overlay} hasBar={Boolean(quoteResult) || needsAddress}>
@@ -767,10 +778,10 @@ export function PaymentScreen() {
             <Button title={copied ? 'Copied' : 'Copy'} icon={copied ? 'Check' : 'Copy'} variant="secondary" accessibilityLabel={copied ? 'Reference copied' : 'Copy reference'} onPress={copyReference} />
           </View>
           <View accessibilityLabel={`Time remaining ${countdown}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon name="Timer" size={16} color={seconds < 60 ? tokens.warning : tokens.mutedForeground} /><Text style={[type.small, { color: seconds < 60 ? tokens.warning : tokens.mutedForeground, fontVariant: ['tabular-nums'] }]}>Expires in {countdown}</Text></View>
-          {__DEV__ ? <Button title="Simulate bank transfer (dev)" variant="ghost" onPress={() => simulateTransfer('SUCCEEDED')} loading={simulate.isPending} /> : null}
+          {__DEV__ ? <Button title="Simulate bank transfer (dev)" variant="secondary" onPress={() => simulateTransfer('SUCCEEDED')} loading={simulate.isPending} /> : null}
         </Card> : intent.status === 'PROCESSING' || intent.status === 'CREATED' ? <Card style={{ alignItems: 'center', gap: 12 }}>
           <ActivityIndicator color={tokens.primary} /><AppText variant="body">Waiting for payment confirmation…</AppText>
-          {__DEV__ ? <Button title="Simulate bank transfer (dev)" variant="ghost" onPress={() => simulateTransfer('SUCCEEDED')} loading={simulate.isPending} /> : null}
+          {__DEV__ ? <Button title="Simulate bank transfer (dev)" variant="secondary" onPress={() => simulateTransfer('SUCCEEDED')} loading={simulate.isPending} /> : null}
         </Card> : null}
         {intent.status === 'SUCCEEDED' ? <View style={{ gap: 8 }}>
           <Illustration name="success-payment" />

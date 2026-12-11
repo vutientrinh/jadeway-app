@@ -16,6 +16,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 export { Icon, type IconName } from './icon';
 export { OtpInput, type OtpInputHandle } from './otp';
 export { BottomBar, CatalogImage } from './surfaces';
+export { ContactChips, InfoCard, type InfoItem } from './info';
 export { BrandBar, BrandGradient, BrandMark, Wordmark } from './brand';
 export { CampaignStrip } from './campaign-strip';
 export { Bump, Entering, exitEasing, standardEasing, useCountUp } from './motion';
@@ -366,7 +367,7 @@ export function BottomSheet({ visible, title, onClose, children }: { visible: bo
     <Animated.View style={{ flex: 1, opacity: reducedMotion ? opacity : 1 }}>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: tokens.scrim, opacity }} />
       <Pressable accessibilityLabel="Close sheet" onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Animated.View style={{ transform: [{ translateY }] }} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+        <Animated.View style={{ transform: [{ translateY }], width: '100%', maxWidth: 480, alignSelf: 'center' }} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
           <Pressable onPress={(event) => event.stopPropagation()} style={[{ padding: 20, paddingTop: 8, paddingBottom: 32, gap: 16, backgroundColor: tokens.surfaceRaised, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, borderWidth: colorScheme === 'dark' ? StyleSheet.hairlineWidth : 0, borderColor: tokens.border }, elevation(2, colorScheme)]}>
             <View style={{ width: 36, height: 4, borderRadius: radius.full, backgroundColor: tokens.border, alignSelf: 'center', marginBottom: 4 }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

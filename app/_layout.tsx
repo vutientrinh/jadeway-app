@@ -10,8 +10,8 @@ import { useRouter, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Platform, View, useWindowDimensions } from 'react-native';
 import { GuardedStack } from '@/features/account/GuardedStack';
 import { queryClient } from '@/lib/query-client';
 import { runStartup } from '@/lib/startup';
@@ -26,6 +26,16 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Web preview on a wide window: keep the phone layout in a centred 480 px column over a calm backdrop (TASK-074 A-E9). */
+function PhoneColumn({ children }: { children: ReactNode }) {
+  const tokens = useTokens();
+  const { width } = useWindowDimensions();
+  if (Platform.OS !== 'web' || width <= 520) return <>{children}</>;
+  return <View style={{ flex: 1, alignItems: 'center', backgroundColor: tokens.muted }}>
+    <View style={{ flex: 1, width: '100%', maxWidth: 480, backgroundColor: tokens.background, borderLeftWidth: 1, borderRightWidth: 1, borderColor: tokens.border, overflow: 'hidden' }}>{children}</View>
+  </View>;
+}
 
 export default function RootLayout() {
   const { colorScheme } = useThemePreference();
@@ -61,6 +71,6 @@ export default function RootLayout() {
 
   return <QueryClientProvider client={queryClient}>
     <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-    <GuardedStack />
+    <PhoneColumn><GuardedStack /></PhoneColumn>
   </QueryClientProvider>;
 }

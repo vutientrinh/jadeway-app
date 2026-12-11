@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { ApiError, apiRequest } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { formatDateTime } from '@/lib/dates';
-import { AppHeader, Button, EmptyState, ErrorState, ListItem, Money, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
+import { AppHeader, Button, ContactChips, EmptyState, ErrorState, InfoCard, ListItem, Money, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, useTokens } from '@/ui';
 import { InitialsAvatar } from '@/ui/auth';
 import { type } from '@/theme/tokens';
 import { AmountKeypad } from '@/ui/amount-keypad';
@@ -61,7 +61,8 @@ export function RequestsScreen() {
       <Alert message={error} />
       {query.isPending ? <View style={{ gap: 12 }}><Skeleton height={64} /><Skeleton height={64} /><Skeleton height={64} /></View> : null}
       {query.isError ? <ErrorState message="Requests could not be loaded." retry={() => { void query.refetch(); }} /> : null}
-      {query.data && items.length === 0 ? <EmptyState title={direction === 'INCOMING' ? 'No requests for you' : 'You have not asked for money yet'} description={direction === 'INCOMING' ? 'When someone asks you for money, it shows up here.' : 'Ask a contact to pay you back in a few taps.'} action={<Button title="Request money" variant="secondary" onPress={() => router.push('/wallet/request-new')} />} /> : null}
+      {query.data && items.length === 0 ? <EmptyState icon="HandCoins" illustration={null} title={direction === 'INCOMING' ? 'No requests for you' : 'You have not asked for money yet'} description={direction === 'INCOMING' ? 'When someone asks you for money, it shows up here.' : 'Ask a contact to pay you back in a few taps.'} action={<Button title="Request money" variant="secondary" onPress={() => router.push('/wallet/request-new')} />} /> : null}
+      {query.data && items.length === 0 ? <InfoCard title="How requests work" numbered items={[{ icon: 'UserSearch', text: 'Ask a friend to pay you.' }, { icon: 'Bell', text: 'They get a notification and accept or decline.' }, { icon: 'Wallet', text: 'The money arrives in your wallet.' }]} /> : null}
       {items.length ? <View style={{ marginHorizontal: -16, backgroundColor: colors.card }}>
         {items.map((request, index) => <RequestRow key={request.id} request={request} last={index === items.length - 1} busy={busyId === request.id}
           onAccept={() => void run(accept, request, () => router.push({ pathname: '/wallet/send', params: sendParamsForRequest(request) }))}
@@ -117,9 +118,8 @@ export function NewRequestScreen() {
         {contacts.isLoading ? <View style={{ gap: 8 }}><Skeleton height={56} /><Skeleton height={56} /></View> : null}
         {contacts.isError ? <ErrorState message="Could not load your contacts." retry={() => void contacts.refetch()} /> : null}
         {contacts.data?.length === 0 ? <Text style={{ color: colors.mutedForeground, ...type.small }}>People you send money to will show up here.</Text> : null}
-        {contacts.data?.length ? <View style={{ marginHorizontal: -16 }}>{contacts.data.map((contact, index) =>
-          <ListItem key={contact.userId} divider={index < contacts.data.length - 1} title={contact.maskedName} subtitle={contact.maskedPhone} leading={<InitialsAvatar name={contact.maskedName} size={40} />}
-            onPress={() => choose(contact)} />)}</View> : null}
+        {contacts.data?.length ? <View style={{ gap: 8 }}><Text accessibilityRole="header" style={{ color: colors.mutedForeground, ...type.caption }}>Recent</Text><ContactChips contacts={contacts.data} onPress={(userId) => { const contact = contacts.data?.find((item) => item.userId === userId); if (contact) choose(contact); }} /></View> : null}
+        <InfoCard items={[{ icon: 'ShieldCheck', text: 'They can accept or decline. Nothing moves until they accept.' }]} />
       </> : null}
       {step === 'amount' && from ? <>
         <ListItem divider={false} title={from.maskedName} subtitle={from.maskedPhone} leading={<InitialsAvatar name={from.maskedName} size={40} />} trailing={<Button title="Change" variant="ghost" onPress={() => setStep('contact')} />} />

@@ -1,11 +1,25 @@
 import { useContext, type ReactNode } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { SvgUri } from 'react-native-svg';
+import { SvgXml } from 'react-native-svg';
 import { useTokens } from '@/theme/theme';
 import { radius, type } from '@/theme/tokens';
 import { Icon, type IconName } from './icon';
 import { Button, Money } from './index';
+
+/**
+ * react-native-svg ignores `<style>` / `class` and needs an explicit gradient stop offset, so the mock product art
+ * (class="wash", class="ink", `<stop>` without offset) renders as black blobs. Resolve those into attributes.
+ */
+export function resolveCatalogSvg(uri: string, ink: string, wash: string): string {
+  let xml = '';
+  try { xml = decodeURIComponent(uri.slice(uri.indexOf(',') + 1)); } catch { return ''; }
+  return xml
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/class="wash"/g, `fill="${wash}" opacity=".55"`)
+    .replace(/class="ink"/g, `stroke="${ink}"`)
+    .replace(/<stop stop-color=/g, '<stop offset="0" stop-color=');
+}
 
 /**
  * Catalog image on a muted plate (promoted from `features/shop/components`, TASK-027 F1).
@@ -19,7 +33,7 @@ export function CatalogImage({ uri, size = 112, fill = false, rounded = true, st
   const box: ViewStyle = fill ? { width: '100%', aspectRatio: 1 } : { width: size, height: size };
   return <View accessible={Boolean(accessibilityLabel)} accessibilityRole={accessibilityLabel ? 'image' : undefined} accessibilityLabel={accessibilityLabel}
     style={[box, { backgroundColor: tokens.muted, borderRadius: rounded ? radius.lg : 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }, style]}>
-    {isSvg ? <SvgUri uri={uri} width="100%" height="100%" /> : uri ? <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Icon name="ImageOff" size={fill ? 28 : Math.min(28, size / 3)} color={tokens.mutedForeground} />}
+    {isSvg ? <SvgXml xml={resolveCatalogSvg(uri, tokens.foreground, tokens.background)} width="100%" height="100%" /> : uri ? <Image source={{ uri }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : <Icon name="ImageOff" size={fill ? 28 : Math.min(28, size / 3)} color={tokens.mutedForeground} />}
   </View>;
 }
 

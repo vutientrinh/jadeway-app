@@ -12,7 +12,8 @@ import { ApiError, apiRequest } from '@/lib/api';
 import { createIdempotencyKey } from '@/lib/idempotency';
 import { brand } from '@/config/brand';
 import { formatDateTime } from '@/lib/dates';
-import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, Entering, ErrorState, Icon, IconButton, IconTile, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
+import { formatMoney } from '@/lib/money';
+import { AppHeader, BottomSheet, BrandBar, Button, Card, Divider, EmptyState, Entering, ErrorState, Icon, IconButton, IconTile, InfoCard, ListItem, Money, PressableScale, SectionHeader, Screen, SegmentedTabs, Skeleton, StatusBadge, TextField, OtpInput, useTokens, type IconName } from '@/ui';
 import { AmountKeypad } from '@/ui/amount-keypad';
 import { InitialsAvatar } from '@/ui/auth';
 import { fontFamily, motion, radius, type, withAlpha } from '@/theme/tokens';
@@ -216,6 +217,8 @@ export function SendScreen() {
     catch (cause) { setError(cause instanceof ApiError && cause.status === 404 ? 'No wallet uses this phone number.' : safeError(cause, 'Could not find this recipient.')); }
     finally { setLooking(false); }
   };
+  const receipt = useTransaction(receiptId);
+  const receiptRef = receipt.data?.reference ?? '';
   const finish = (id: string) => { setReceiptId(id); setStep('success'); invalidateWallet(); };
   const submit = async () => {
     if (!recipient || amountError) { setError(amountError ?? 'Choose a recipient.'); return; }
@@ -232,7 +235,7 @@ export function SendScreen() {
     try { finish((await confirm.mutateAsync({ transferId: pending.id, otpId: pending.otpId, code, key: confirmKey.current })).id); }
     catch (cause) { setError(safeError(cause, 'That code did not work. Check it and try again.')); }
   };
-  const shareReceipt = () => void Share.share({ title: 'Transfer receipt', message: `Transfer receipt\nAmount: ${amount} VND\nTo: ${recipient?.maskedName ?? ''}\nReference: ${receiptId}` });
+  const shareReceipt = () => void Share.share({ title: 'Transfer receipt', message: `Transfer receipt\nAmount: ${amount} VND\nTo: ${recipient?.maskedName ?? ''}${receiptRef ? `\nReference: ${receiptRef}` : ''}` });
   const back = () => {
     if (step === 'amount') setStep('recipient');
     else if (step === 'review' || step === 'otp') setStep('amount');
@@ -243,7 +246,7 @@ export function SendScreen() {
   if (step === 'success') return <Screen>
     <PaymentSuccess title="Money sent" illustration="success-transfer"
       amount={<Money amount={amount} size="display" countUp="first" />}
-      details={<><Text style={{ color: colors.foreground, ...type.body }}>to {recipient?.maskedName}</Text><Text selectable style={{ color: colors.mutedForeground, ...type.small, ...mono }}>{receiptId}</Text></>}
+      details={<><Text style={{ color: colors.foreground, ...type.body }}>to {recipient?.maskedName}</Text>{receiptRef ? <Text selectable style={{ color: colors.mutedForeground, ...type.small, ...mono }}>{receiptRef}</Text> : null}</>}
       actions={<><Button title="Done" onPress={() => router.replace('/(tabs)/wallet')} /><Button title="View receipt" variant="secondary" onPress={() => router.push(`/wallet/transaction/${receiptId}`)} /><Button title="Share receipt" variant="ghost" onPress={shareReceipt} /></>} />
   </Screen>;
 
@@ -261,8 +264,12 @@ export function SendScreen() {
           {contacts.isLoading ? <View style={{ paddingHorizontal: 16, gap: 8 }}><Skeleton height={56} /><Skeleton height={56} /></View>
             : contacts.isError ? <ErrorState message="Could not load recent contacts." retry={() => void contacts.refetch()} />
             : contacts.data?.length ? contacts.data.map((contact, index) => <View key={contact.userId}>{index ? <Divider inset={68} /> : null}<RecipientRow recipient={contact} onPress={() => chooseRecipient(contact)} /></View>)
-            : <Text style={{ color: colors.mutedForeground, ...type.small, paddingHorizontal: 16 }}>People you send to will show here.</Text>}
+            : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 }}><Icon name="Users" size={18} color={colors.mutedForeground} /><Text style={{ color: colors.mutedForeground, ...type.small, flex: 1 }}>People you send to will show here.</Text></View>}
         </Bleed> : null}
+        <InfoCard title="Before you send" items={[
+          { icon: 'ShieldCheck', text: 'Check the name before you send. Transfers cannot be undone.' },
+          ...(wallet.data ? [{ icon: 'Gauge' as const, text: `You can send up to ${formatMoney(wallet.data.limits.perTransaction)} at once, ${formatMoney(remaining)} left this month.` }] : []),
+        ]} />
       </> : null}
 
       {step === 'amount' && recipient ? <>

@@ -22,6 +22,7 @@ jest.mock('./api', () => {
     useWallet: () => mockWallet,
     useContacts: () => ({ ...idle, data: [] }),
     useTopUp: () => idle,
+    useTransaction: () => idle,
     useCreateTopUp: () => idle,
     useBankSimTransfer: () => idle,
     useSendTransfer: () => idle,

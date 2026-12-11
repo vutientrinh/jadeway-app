@@ -30,3 +30,25 @@ export function lastActive(iso: string, now = Date.now()): string {
   const days = Math.round(hours / 24);
   return `Active ${days} ${days === 1 ? 'day' : 'days'} ago`;
 }
+
+export interface AddressDraft { recipient: string; phone: string; address: string; isDefault: boolean }
+export const emptyAddressDraft: AddressDraft = { recipient: '', phone: '', address: '', isDefault: false };
+
+/** Field errors for the address form; an empty object means valid. */
+export function addressErrors(draft: AddressDraft): Partial<Record<'recipient' | 'phone' | 'address', string>> {
+  const errors: Partial<Record<'recipient' | 'phone' | 'address', string>> = {};
+  if (draft.recipient.trim().length < 2) errors.recipient = 'Enter the recipient’s full name.';
+  if (!/^(\+?84|0)\d{9}$/.test(draft.phone.replace(/[\s.-]/g, ''))) errors.phone = 'Enter a valid phone number, e.g. 0901234567.';
+  if (draft.address.trim().length < 8) errors.address = 'Enter the street, ward, district and city.';
+  return errors;
+}
+
+export type DeviceKind = 'phone' | 'tablet' | 'desktop' | 'browser';
+/** The API gives free-text `device` + `platform`; map them to an icon kind. */
+export function deviceKind(session: Pick<import('./types').DeviceSession, 'device' | 'platform'>): DeviceKind {
+  const text = `${session.device} ${session.platform}`.toLowerCase();
+  if (/ipad|tablet|\btab\b|galaxy tab/.test(text)) return 'tablet';
+  if (/chrome|safari|firefox|edge|browser|\bweb\b/.test(text)) return 'browser';
+  if (/windows|macos|mac os|macbook|imac|linux|desktop|laptop|\bpc\b/.test(text)) return 'desktop';
+  return 'phone';
+}
