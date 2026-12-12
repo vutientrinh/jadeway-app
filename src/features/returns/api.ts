@@ -15,7 +15,7 @@ export const returnKeys = {
 
 /** Delivered orders (the picker keeps those that still offer `RETURN`). */
 export function useDeliveredOrders() {
-  return useQuery({ queryKey: [...orderKeys.all, 'returnable-picker'], queryFn: () => apiRequest<Page<ShopperOrder>>('/me/orders?tab=DELIVERED&page=0&size=20') });
+  return useQuery({ queryKey: [...orderKeys.all, 'returnable-picker'], queryFn: () => apiRequest<Page<ShopperOrder>>('/me/orders?tab=DELIVERED&page=0&size=50') });
 }
 
 export function useReturnable(orderId: string) {

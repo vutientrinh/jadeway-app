@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, jsonBody } from '@/lib/api';
+import { ADDRESSES_KEY } from '@/lib/query-keys';
 import type { Address, DeviceSession } from './types';
 
 
@@ -30,11 +31,9 @@ export const useChangePassword = () => useMutation({
   mutationFn: (input: { currentPassword: string; newPassword: string }) => apiRequest<void>('/me/password', { method: 'PUT', body: jsonBody(input) }),
 });
 
-export const ADDRESSES_KEY = ['me', 'addresses'] as const;
-/** Checkout reads the same list under `['addresses']`; keep both fresh after any change. */
 function useRefreshAddresses() {
   const client = useQueryClient();
-  return () => Promise.all([client.invalidateQueries({ queryKey: ADDRESSES_KEY }), client.invalidateQueries({ queryKey: ['addresses'] })]);
+  return () => client.invalidateQueries({ queryKey: ADDRESSES_KEY });
 }
 
 export type AddressInput = Pick<Address, 'recipient' | 'phone' | 'address' | 'isDefault'>;

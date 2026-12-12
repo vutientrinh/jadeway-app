@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
+import { ADDRESSES_KEY } from '@/lib/query-keys';
 import type { Address } from '@/features/account/types';
 import type { Wallet } from '@/features/wallet/types';
 import type { Cart, CatalogHome, Category, CheckoutQuote, CheckoutRequest, CheckoutResult, ParentOrderSellerOrder, PaymentIntent, ProductDetail, ProductSummary, SellerProfile } from './types';
@@ -28,7 +29,7 @@ export const shopKeys = {
   product: (slug: string) => ['catalog', 'product', slug] as const,
   seller: (slug: string) => ['catalog', 'seller', slug] as const,
   cart: ['cart'] as const,
-  addresses: ['addresses'] as const,
+  addresses: ADDRESSES_KEY,
   wallet: ['wallet', 'me'] as const,
   quote: (input: QuoteInput) => ['checkout', 'quote', input] as const,
   payment: (id: string) => ['payment-intent', id] as const,

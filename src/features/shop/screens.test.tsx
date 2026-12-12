@@ -1,12 +1,13 @@
 import { fireEvent, render } from '@testing-library/react-native';
-import type { PaymentIntent } from './types';
+import type { PaymentIntent, ProductSummary } from './types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCancelPayment, useConfirmPayment, useOrderList, usePaymentIntent, useRetryPayment, useSimulatePayment } from './api';
-import { OrderSuccessScreen, PaymentScreen } from './screens';
+import { useCancelPayment, useCategories, useConfirmPayment, useHome, useOrderList, usePaymentIntent, useProducts, useRetryPayment, useSimulatePayment } from './api';
+import { OrderSuccessScreen, PaymentScreen, SearchScreen } from './screens';
 
 jest.mock('./api', () => ({
   useCancelPayment: jest.fn(), useConfirmPayment: jest.fn(), useOrderList: jest.fn(),
   usePaymentIntent: jest.fn(), useRetryPayment: jest.fn(), useSimulatePayment: jest.fn(),
+  useCategories: jest.fn(), useHome: jest.fn(), useProducts: jest.fn(),
 }));
 
 jest.mock('expo-router', () => ({
@@ -44,6 +45,64 @@ describe('shopping screen flows', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(useRouter).mockReturnValue(router as never);
+  });
+
+  it('shows idle search placeholders, retries each failed section and hides empty results', async () => {
+    const trending = jest.fn();
+    const deals = jest.fn();
+    jest.mocked(useLocalSearchParams).mockReturnValue({} as never);
+    jest.mocked(useCategories).mockReturnValue({ data: [] } as never);
+    const setIdleState = (state: { isPending?: boolean; isError?: boolean }) => {
+      jest.mocked(useProducts).mockImplementation((params) => (params.sort === 'best_selling'
+        ? { ...state, refetch: trending } : {}) as never);
+      jest.mocked(useHome).mockReturnValue({ ...state, refetch: deals } as never);
+    };
+    setIdleState({ isPending: true });
+    const view = await render(<SearchScreen />);
+    expect(view.getAllByLabelText('Loading').length).toBeGreaterThan(1);
+    expect(view.getByText('Trending')).toBeTruthy();
+    expect(view.getByText('Deals today')).toBeTruthy();
+
+    setIdleState({ isError: true });
+    await view.rerender(<SearchScreen />);
+    expect(view.getByText('Could not load trending products.')).toBeTruthy();
+    expect(view.getByText("Could not load today's deals.")).toBeTruthy();
+    for (const button of view.getAllByRole('button', { name: 'Try again' })) await fireEvent.press(button);
+    expect(trending).toHaveBeenCalledTimes(1);
+    expect(deals).toHaveBeenCalledTimes(1);
+
+    jest.mocked(useProducts).mockImplementation((params) => (params.sort === 'best_selling'
+      ? { data: { pages: [{ content: [] }] } } : {}) as never);
+    jest.mocked(useHome).mockReturnValue({ data: { deals: [] } } as never);
+    await view.rerender(<SearchScreen />);
+    expect(view.queryByText('Trending')).toBeNull();
+    expect(view.queryByText('Deals today')).toBeNull();
+  });
+
+  it.each([true, false])('keeps the cached outcome after an idle search refetch fails (has products: %s)', async (populated) => {
+    const product: ProductSummary = {
+      id: 'p1', slug: 'lamp', name: 'Desk lamp', imageUrl: '', price: '150000',
+      rating: '4.8', ratingCount: 5, soldCount: 10, seller, inStock: true,
+    };
+    const trending = populated ? [product] : [];
+    const deals = populated ? [{ ...product, id: 'p2', slug: 'fan', name: 'Desk fan' }] : [];
+    jest.mocked(useLocalSearchParams).mockReturnValue({} as never);
+    jest.mocked(useCategories).mockReturnValue({ data: [] } as never);
+    const setRefetchError = (isError: boolean) => {
+      jest.mocked(useProducts).mockImplementation((params) => (params.sort === 'best_selling'
+        ? { isError, data: { pages: [{ content: trending }] } } : {}) as never);
+      jest.mocked(useHome).mockReturnValue({ isError, data: { deals } } as never);
+    };
+    setRefetchError(false);
+    const view = await render(<SearchScreen />);
+    setRefetchError(true);
+    await view.rerender(<SearchScreen />);
+
+    expect(Boolean(view.queryByText('Desk lamp'))).toBe(populated);
+    expect(Boolean(view.queryByText('Desk fan'))).toBe(populated);
+    expect(Boolean(view.queryByText('Trending'))).toBe(populated);
+    expect(Boolean(view.queryByText('Deals today'))).toBe(populated);
+    expect(view.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('moves a pending intent to the success route and renders the order success screen', async () => {
