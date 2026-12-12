@@ -315,7 +315,7 @@ function ReturnPicker() {
     <View style={{ gap: 12, paddingTop: 8 }}>
       {orders.isPending ? <><Skeleton height={72} /><Skeleton height={72} /></> : null}
       {orders.isError ? <ErrorState message="Your orders could not be loaded." retry={() => { void orders.refetch(); }} /> : null}
-      {orders.data && list.length === 0 ? <EmptyState icon="Package" title="No orders to return" description="Delivered orders you can still return show up here." action={<Button title="Go to my orders" variant="secondary" onPress={() => router.replace('/orders')} />} /> : null}
+      {orders.isSuccess && list.length === 0 ? <EmptyState icon="Package" title="No orders to return" description="Delivered orders you can still return show up here." action={<Button title="Go to my orders" variant="secondary" onPress={() => router.replace('/orders')} />} /> : null}
       {list.length ? <>
         <Text style={[type.body, { color: colors.mutedForeground }]}>Pick the order you want to return.</Text>
         {list.map((order) => <View key={order.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -326,6 +326,7 @@ function ReturnPicker() {
           </View>
           <Button title="Return" size="sm" variant="secondary" accessibilityLabel={`Return items from order ${order.orderNumber}`} onPress={() => router.push({ pathname: '/returns/new', params: { order: order.id } })} />
         </View>)}
+        <Button title="Go to my orders" variant="secondary" onPress={() => router.replace('/orders')} />
       </> : null}
     </View>
   </Screen>;

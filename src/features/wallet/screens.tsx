@@ -205,6 +205,9 @@ export function SendScreen() {
   const send = useSendTransfer(); const confirm = useConfirmTransfer(); const invalidateWallet = useInvalidateWalletAfterTransfer();
   const amountError = transferAmountError(amount, wallet.data);
   const remaining = wallet.data ? remainingMonthlyLimit(wallet.data) : '0';
+  const otpThreshold = wallet.data?.otpThreshold;
+  const showOtpGuidance = wallet.data && typeof otpThreshold === 'string'
+    && new BigJs(otpThreshold).lt(wallet.data.limits.perTransaction);
   const onAmountEdit = () => { key.current = createIdempotencyKey(); setError(''); };
   const chooseRecipient = (value: Recipient) => {
     if (value.userId === wallet.data?.id) { setError('You cannot send money to yourself.'); return; }
@@ -269,6 +272,7 @@ export function SendScreen() {
         <InfoCard title="Before you send" items={[
           { icon: 'ShieldCheck', text: 'Check the name before you send. Transfers cannot be undone.' },
           ...(wallet.data ? [{ icon: 'Gauge' as const, text: `You can send up to ${formatMoney(wallet.data.limits.perTransaction)} at once, ${formatMoney(remaining)} left this month.` }] : []),
+          ...(showOtpGuidance ? [{ icon: 'KeyRound' as const, text: `Amounts over ${formatMoney(otpThreshold)} need a code.` }] : []),
         ]} />
       </> : null}
 
@@ -321,6 +325,9 @@ export function TopUpScreen() {
   const colors = useTokens();
   const wallet = useWallet();
   const queryClient = useQueryClient();
+  const remainingCapacity = wallet.data
+    ? new BigJs(wallet.data.limits.maxBalance).minus(wallet.data.ledgerBalance)
+    : undefined;
   const id = typeof params.id === 'string' ? params.id : '';
   const scannedReference = __DEV__ && typeof params.reference === 'string' ? params.reference : '';
   const scannedAmount = typeof params.amount === 'string' && /^\d+$/.test(params.amount) ? params.amount : '';
@@ -382,11 +389,12 @@ export function TopUpScreen() {
       </> : null}
 
       {!scannedReference && !id ? <>
-        <WalletStrip />
+        <WalletStrip showOutgoingLimit={false} />
         <View style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
           <Text style={{ color: colors.mutedForeground, ...type.small }}>Top-up amount</Text>
           <Money amount={amount || '0'} size="display" tone={amount ? 'default' : 'muted'} />
           {wallet.data ? <Text style={{ color: colors.mutedForeground, ...type.small, textAlign: 'center' }}>Balance <Money amount={wallet.data.availableBalance} size="small" tone="muted" /> · No fee</Text> : null}
+          {remainingCapacity ? <Text style={{ color: colors.mutedForeground, ...type.small, textAlign: 'center' }}>You can add up to <Money amount={remainingCapacity.gt(0) ? remainingCapacity.toFixed() : '0'} size="small" tone="muted" /></Text> : null}
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>{topUpAmounts.map(({ value, label }) => <View key={value} style={{ flex: 1 }}><Button title={label} variant="secondary" onPress={() => { setTopUpAmount(value); void Haptics.selectionAsync().catch(() => undefined); }} /></View>)}</View>
         <AmountKeypad amount={amount} setAmount={setAmount} onEdit={() => { setError(''); idempotencyKey.current = createIdempotencyKey(); }} />

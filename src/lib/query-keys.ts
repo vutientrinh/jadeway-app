@@ -4,3 +4,5 @@ export const orderKeys = {
   list: (tab?: string, size?: number) => ['commerce', 'orders', { tab, size }] as const,
   detail: (id: string) => ['commerce', 'order', id] as const,
 };
+
+export const ADDRESSES_KEY = ['me', 'addresses'] as const;

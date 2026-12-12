@@ -3,11 +3,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { uploadFile } from '@/lib/uploads';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReturnDetail } from './types';
-import { useCancelReturn, useCreateReturn, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
+import { useCancelReturn, useCreateReturn, useDeliveredOrders, useEscalateReturn, useReturn, useReturnMessage, useReturnable } from './api';
 import { NewReturnScreen, ReturnDetailScreen } from './screens';
 
 jest.mock('./api', () => ({
-  useCancelReturn: jest.fn(), useCreateReturn: jest.fn(), useEscalateReturn: jest.fn(), useReturn: jest.fn(), useReturnMessage: jest.fn(), useReturnable: jest.fn(),
+  useCancelReturn: jest.fn(), useCreateReturn: jest.fn(), useDeliveredOrders: jest.fn(), useEscalateReturn: jest.fn(), useReturn: jest.fn(), useReturnMessage: jest.fn(), useReturnable: jest.fn(),
 }));
 jest.mock('@/lib/uploads', () => ({ uploadFile: jest.fn() }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: jest.fn(), useRouter: jest.fn() }));
@@ -56,6 +56,20 @@ describe('ReturnDetailScreen', () => {
 });
 
 describe('NewReturnScreen', () => {
+  it.each([true, false])('links to My orders when the picker has eligible orders: %s', async (eligible) => {
+    const replace = jest.fn();
+    jest.mocked(useRouter).mockReturnValue({ replace, back: jest.fn() } as never);
+    jest.mocked(useLocalSearchParams).mockReturnValue({} as never);
+    jest.mocked(useDeliveredOrders).mockReturnValue({
+      isSuccess: true,
+      data: { content: [{ id: 'o1', orderNumber: 'ORD-1', itemsPreview: [], itemCount: 1, seller, actions: eligible ? ['RETURN'] : [] }] },
+    } as never);
+    const screen = await render(<NewReturnScreen />);
+    expect(Boolean(screen.queryByLabelText('Return items from order ORD-1'))).toBe(eligible);
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to my orders' }));
+    expect(replace).toHaveBeenCalledWith('/orders');
+  });
+
   const returnable = (over: object) => ({ data: { eligible: true, items: [{ orderItemId: 'i1', name: 'Lamp', imageUrl: '', variantLabel: '', unitPrice: '150000', maxQuantity: 2 }], ...over }, isLoading: false, isError: false, refetch: jest.fn() });
   it('explains why an order cannot be returned', async () => {
     jest.mocked(useLocalSearchParams).mockReturnValue({ order: 'o1' } as never);

@@ -64,10 +64,12 @@ describe('WalletStrip', () => {
 });
 
 describe('WalletStrip placement', () => {
-  it('is on the Top up form step but not on the Bank QR step', async () => {
-    expect((await renderWithInsets(<TopUpScreen />)).getByText('Limit left')).toBeTruthy();
+  it('shows only the available balance on the Top up form and omits the strip on the Bank QR step', async () => {
+    const form = await renderWithInsets(<TopUpScreen />);
+    expect(form.getByText('Available')).toBeTruthy();
+    expect(form.queryByText('Limit left')).toBeNull();
     mockParams = { reference: 'REF1', amount: '1000' };
-    expect((await renderWithInsets(<TopUpScreen />)).queryByText('Limit left')).toBeNull();
+    expect((await renderWithInsets(<TopUpScreen />)).queryByText('Available')).toBeNull();
   });
 
   it('is on the Send recipient step only, not on the amount step', async () => {

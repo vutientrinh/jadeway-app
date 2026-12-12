@@ -18,6 +18,7 @@ export interface Wallet {
   availableBalance: Money;
   kycTier: KycTier;
   limits: WalletLimits;
+  otpThreshold?: Money;
 }
 
 export interface Recipient {
