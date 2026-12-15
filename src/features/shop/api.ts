@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest, idempotencyHeaders, jsonBody } from '@/lib/api';
-import { ADDRESSES_KEY } from '@/lib/query-keys';
+import { ADDRESSES_KEY, orderKeys } from '@/lib/query-keys';
 import type { Address } from '@/features/account/types';
 import type { Wallet } from '@/features/wallet/types';
 import type { Cart, CatalogHome, Category, CheckoutQuote, CheckoutRequest, CheckoutResult, ParentOrderSellerOrder, PaymentIntent, ProductDetail, ProductSummary, SellerProfile } from './types';
@@ -33,7 +33,7 @@ export const shopKeys = {
   wallet: ['wallet', 'me'] as const,
   quote: (input: QuoteInput) => ['checkout', 'quote', input] as const,
   payment: (id: string) => ['payment-intent', id] as const,
-  orders: ['orders'] as const,
+  orders: orderKeys.all,
 };
 
 export interface QuoteInput {
@@ -148,7 +148,15 @@ export function useCancelPayment() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiRequest<PaymentIntent>(`/payment-intents/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
-    onSuccess: (intent) => client.setQueryData(shopKeys.payment(intent.id), intent),
+    onSuccess: async (intent) => {
+      const paymentKey = shopKeys.payment(intent.id);
+      await client.cancelQueries({ queryKey: paymentKey });
+      client.setQueryData(paymentKey, intent);
+      void client.invalidateQueries({ queryKey: orderKeys.all });
+      void client.invalidateQueries({ queryKey: orderKeys.details });
+      void client.invalidateQueries({ queryKey: shopKeys.cart });
+      void client.invalidateQueries({ queryKey: ['catalog'] });
+    },
   });
 }
 

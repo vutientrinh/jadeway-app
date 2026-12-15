@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { PropsWithChildren } from 'react';
 import type { CheckoutRequest, CheckoutResult } from './types';
 import { apiRequest } from '@/lib/api';
-import { useCheckout } from './api';
+import { orderKeys } from '@/lib/query-keys';
+import { shopKeys, useCancelPayment, useCheckout } from './api';
 
 jest.mock('@/lib/api', () => ({
   apiRequest: jest.fn(),
@@ -36,6 +37,33 @@ describe('checkout request idempotency', () => {
     expect(calls).toHaveLength(2);
     expect(calls.map(([, init]) => new Headers(init?.headers).get('Idempotency-Key'))).toEqual(['checkout-key-stable', 'checkout-key-stable']);
     expect(calls.every(([path]) => path === '/checkout')).toBe(true);
+    queryClient.clear();
+  });
+});
+
+describe('payment cancellation', () => {
+  it('updates the payment and refreshes cached stock and orders only after success', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
+    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+    const intent = result.paymentIntent;
+    const cancelled = { ...intent, status: 'CANCELLED' };
+    const paymentKey = shopKeys.payment(intent.id);
+    const affectedKeys = [shopKeys.cart, shopKeys.home, shopKeys.products({}), shopKeys.product('desk'), orderKeys.list(), orderKeys.detail('order-1')];
+    affectedKeys.forEach((key) => queryClient.setQueryData(key, {}));
+    queryClient.setQueryData(paymentKey, intent);
+    const hook = await renderHook(useCancelPayment, { wrapper });
+
+    jest.mocked(apiRequest).mockRejectedValueOnce(new Error('Cancel unavailable')).mockResolvedValueOnce(cancelled);
+    await act(async () => {
+      await expect(hook.result.current.mutateAsync(intent.id)).rejects.toThrow('Cancel unavailable');
+    });
+    expect(queryClient.getQueryData(paymentKey)).toEqual(intent);
+    expect(affectedKeys.every((key) => !queryClient.getQueryState(key)?.isInvalidated)).toBe(true);
+
+    await act(async () => { await hook.result.current.mutateAsync(intent.id); });
+    expect(apiRequest).toHaveBeenLastCalledWith('/payment-intents/intent-1/cancel', { method: 'POST' });
+    expect(queryClient.getQueryData(paymentKey)).toEqual(cancelled);
+    expect(affectedKeys.every((key) => queryClient.getQueryState(key)?.isInvalidated)).toBe(true);
     queryClient.clear();
   });
 });

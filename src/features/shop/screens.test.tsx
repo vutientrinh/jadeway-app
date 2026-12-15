@@ -1,13 +1,14 @@
-import { fireEvent, render } from '@testing-library/react-native';
-import type { PaymentIntent, ProductSummary } from './types';
+import { act, fireEvent, render } from '@testing-library/react-native';
+import type { CheckoutQuote, PaymentIntent, ProductSummary } from './types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCancelPayment, useCategories, useConfirmPayment, useHome, useOrderList, usePaymentIntent, useProducts, useRetryPayment, useSimulatePayment } from './api';
-import { OrderSuccessScreen, PaymentScreen, SearchScreen } from './screens';
+import { useAddresses, useCancelPayment, useCart, useCategories, useCheckout, useConfirmPayment, useCreateAddress, useHome, useOrderList, usePaymentIntent, useProducts, useQuote, useRetryPayment, useSimulatePayment } from './api';
+import { CheckoutScreen, OrderSuccessScreen, PaymentScreen, SearchScreen } from './screens';
 
 jest.mock('./api', () => ({
   useCancelPayment: jest.fn(), useConfirmPayment: jest.fn(), useOrderList: jest.fn(),
   usePaymentIntent: jest.fn(), useRetryPayment: jest.fn(), useSimulatePayment: jest.fn(),
   useCategories: jest.fn(), useHome: jest.fn(), useProducts: jest.fn(),
+  useAddresses: jest.fn(), useCart: jest.fn(), useCheckout: jest.fn(), useCreateAddress: jest.fn(), useQuote: jest.fn(),
 }));
 
 jest.mock('expo-router', () => ({
@@ -24,7 +25,7 @@ const mockRetryPayment = jest.fn();
 const router = { push: mockPush, replace: mockReplace, back: jest.fn() };
 const seller = { id: 'seller-1', slug: 'shop', name: 'Test shop', location: 'HCMC', rating: '4.8' };
 function pendingIntent(status: PaymentIntent['status']): PaymentIntent {
-  return { id: 'intent-1', parentOrderId: 'parent-1', orderNumber: 'ORD-1', method: 'WALLET', status, amount: '50000', expiresAt: '2027-01-01T00:00:00Z' };
+  return { id: 'intent-1', parentOrderId: 'parent-1', orderNumber: 'ORD-1', method: 'WALLET', status, amount: '50000', expiresAt: new Date(Date.now() + 60_000).toISOString() };
 }
 
 function configurePaymentMocks(intent: PaymentIntent) {
@@ -45,6 +46,38 @@ describe('shopping screen flows', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(useRouter).mockReturnValue(router as never);
+  });
+
+  it('quotes without a voucher and places a wallet order above the Send limit', async () => {
+    const mutateQuote = jest.fn();
+    const placeOrder = jest.fn();
+    const quote: CheckoutQuote = {
+      groups: [{ seller, subtotal: '2100000', items: [], shippingOptions: [{ id: 'standard', name: 'Standard', fee: '0', etaDays: 2 }], selectedShippingOptionId: 'standard', shippingFee: '0' }],
+      itemsTotal: '2100000', shippingTotal: '0', discount: '0', total: '2100000', walletAvailable: '3000000', warnings: [],
+    };
+    jest.mocked(useLocalSearchParams).mockReturnValue({ cartItemIds: '["cart-1"]' } as never);
+    jest.mocked(useCart).mockReturnValue({} as never);
+    jest.mocked(useAddresses).mockReturnValue({ data: [{ id: 'address-1', isDefault: true, recipient: 'Shopper', phone: '0900000010', address: 'Delivery address' }] } as never);
+    jest.mocked(useCreateAddress).mockReturnValue({} as never);
+    jest.mocked(useCheckout).mockReturnValue({ mutate: placeOrder } as never);
+    jest.mocked(useQuote).mockReturnValue({ mutate: mutateQuote, isError: true, error: new Error('Quote unavailable') } as never);
+    const view = await render(<CheckoutScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Try again' }));
+    expect(mutateQuote.mock.calls).toEqual([
+      [{ cartItemIds: ['cart-1'], addressId: 'address-1' }],
+      [{ cartItemIds: ['cart-1'], addressId: 'address-1' }],
+    ]);
+
+    jest.mocked(useQuote).mockReturnValue({ data: quote, mutate: mutateQuote } as never);
+    await view.rerender(<CheckoutScreen />);
+    expect(view.queryByText('Voucher code')).toBeNull();
+    expect(view.queryByText(/limit/i)).toBeNull();
+    expect(view.getByRole('radio', { name: 'Wallet', checked: true })).toBeEnabled();
+    await fireEvent.press(view.getByRole('button', { name: 'Place order' }));
+    expect(placeOrder).toHaveBeenCalledWith({
+      input: { cartItemIds: ['cart-1'], addressId: 'address-1', shippingOptionIds: { 'seller-1': 'standard' }, paymentMethod: 'WALLET', notes: {} },
+      idempotencyKey: expect.any(String),
+    }, expect.anything());
   });
 
   it('shows idle search placeholders, retries each failed section and hides empty results', async () => {
@@ -134,10 +167,12 @@ describe('shopping screen flows', () => {
   });
 
   it('offers an alternate payment method after failure and reuses its retry key', async () => {
-    const failed = pendingIntent('FAILED');
+    const failed = { ...pendingIntent('FAILED'), failureReason: 'Bank transfer could not be confirmed.' };
     configurePaymentMocks(failed);
     const view = await render(<PaymentScreen />);
     const retryButton = view.getByText('Try VietQR instead');
+    expect(view.getByText('Your items are still held until the payment window ends.')).toBeTruthy();
+    expect(view.getByText(failed.failureReason)).toBeTruthy();
     await fireEvent.press(retryButton);
     await fireEvent.press(retryButton);
 
@@ -146,6 +181,38 @@ describe('shopping screen flows', () => {
     const secondRequest = mockRetryPayment.mock.calls[1][0];
     expect(firstRequest).toEqual({ parentOrderId: 'parent-1', paymentMethod: 'VIETQR', idempotencyKey: expect.any(String) });
     expect(secondRequest.idempotencyKey).toBe(firstRequest.idempotencyKey);
+  });
+
+  it('shows the released items and both destinations after cancellation, without offering retry', async () => {
+    configurePaymentMocks(pendingIntent('CREATED'));
+    const cancel = jest.fn();
+    jest.mocked(useCancelPayment).mockReturnValue({ mutate: cancel, isPending: false } as never);
+    const view = await render(<PaymentScreen />);
+    await fireEvent.press(view.getByRole('button', { name: 'Cancel payment' }));
+    expect(cancel).toHaveBeenCalledWith('intent-1', expect.anything());
+
+    configurePaymentMocks(pendingIntent('CANCELLED'));
+    await view.rerender(<PaymentScreen />);
+    expect(view.getByText('Payment cancelled')).toBeTruthy();
+    expect(view.getByText('Nothing was charged. Your items were released.')).toBeTruthy();
+    expect(view.queryByText(/Try .* instead/)).toBeNull();
+    await fireEvent.press(view.getByRole('button', { name: 'Continue shopping' }));
+    await fireEvent.press(view.getByRole('button', { name: 'View my orders' }));
+    expect(mockReplace.mock.calls).toEqual([['/search'], ['/orders']]);
+  });
+
+  it('stops offering retry when a failed payment reaches its deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      configurePaymentMocks({ ...pendingIntent('FAILED'), expiresAt: new Date(Date.now() + 1000).toISOString() });
+      const view = await render(<PaymentScreen />);
+      expect(view.getByText('Try VietQR instead')).toBeTruthy();
+      await act(() => { jest.advanceTimersByTime(1000); });
+      expect(view.getByText('Payment window expired')).toBeTruthy();
+      expect(view.queryByText('Try VietQR instead')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('confirms a wallet OTP from the dev-code chip without typing', async () => {

@@ -43,6 +43,12 @@ describe('wallet flows', () => {
     expect(transferStepForResponse({ status: 'COMPLETED' })).toBe('success');
   });
 
+  it('still rejects a Send amount just above the Tier 1 per-transfer limit', () => {
+    const tierOne = { ...wallet, limits: { ...wallet.limits, perTransaction: '2000000' } };
+    expect(transferAmountError('2000000', tierOne)).toBeUndefined();
+    expect(transferAmountError('2000001', tierOne)).toBe('Amount exceeds your per-transfer limit.');
+  });
+
   it('groups statement rows by month and filters loaded rows locally', () => {
     const rows = [transaction('a', '2026-11-06T12:00:00.000Z', 'ABC-1'), transaction('b', '2026-10-01T12:00:00.000Z', 'XYZ-2')];
     expect(groupTransactionsByMonth(rows, 'en-US').map(([month]) => month)).toEqual(['November 2026', 'October 2026']);
