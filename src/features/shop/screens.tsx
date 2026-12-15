@@ -554,8 +554,6 @@ export function CheckoutScreen() {
   const [addressId, setAddressId] = useState('');
   const [shippingOptionIds, setShippingOptionIds] = useState<Record<string, string>>({});
   const [paymentMethod, setPaymentMethod] = useState<'WALLET' | 'VIETQR' | null>(null);
-  const [voucherCode, setVoucherCode] = useState('');
-  const [voucherDraft, setVoucherDraft] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [openNotes, setOpenNotes] = useState<Record<string, boolean>>({});
   const [addressSheet, setAddressSheet] = useState(false);
@@ -577,8 +575,8 @@ export function CheckoutScreen() {
   const mutateQuote = quote.mutate;
   const quoteResult = quote.data as CheckoutQuote | undefined;
   useEffect(() => {
-    if (stableIds.length && selectedAddressId) mutateQuote({ cartItemIds: stableIds, addressId: selectedAddressId, ...(Object.keys(shippingOptionIds).length ? { shippingOptionIds } : {}), ...(voucherCode ? { voucherCode } : {}) });
-  }, [stableIds, selectedAddressId, shippingOptionIds, voucherCode, mutateQuote]);
+    if (stableIds.length && selectedAddressId) mutateQuote({ cartItemIds: stableIds, addressId: selectedAddressId, ...(Object.keys(shippingOptionIds).length ? { shippingOptionIds } : {}) });
+  }, [stableIds, selectedAddressId, shippingOptionIds, mutateQuote]);
   const walletEnough = Boolean(quoteResult && new BigJs(quoteResult.walletAvailable).gte(quoteResult.total));
   const selectedPaymentMethod = paymentMethod ?? (walletEnough ? 'WALLET' : 'VIETQR');
   const addNewAddress = () => {
@@ -631,7 +629,7 @@ export function CheckoutScreen() {
           <Button title="Add address" icon="Plus" variant="secondary" accessibilityLabel="Add a delivery address" onPress={() => setAddressSheet(true)} />
         </Card>}</View>
         {!selectedAddressId && pendingItems.length ? <View style={{ gap: 4 }}><SectionHeader title={`Items (${pendingItems.length})`} />{pendingItems.map((item, index) => <CheckoutItemRow key={item.id} item={item} divider={index < pendingItems.length - 1} />)}</View> : null}
-        {quote.isPending && !quoteResult ? <><Skeleton height={160} /><Skeleton height={120} /></> : quote.isError ? <ErrorState message={getErrorMessage(quote.error)} retry={() => mutateQuote({ cartItemIds: stableIds, addressId: selectedAddressId, ...(Object.keys(shippingOptionIds).length ? { shippingOptionIds } : {}), ...(voucherCode ? { voucherCode } : {}) })} /> : quoteResult ? <>
+        {quote.isPending && !quoteResult ? <><Skeleton height={160} /><Skeleton height={120} /></> : quote.isError ? <ErrorState message={getErrorMessage(quote.error)} retry={() => mutateQuote({ cartItemIds: stableIds, addressId: selectedAddressId, ...(Object.keys(shippingOptionIds).length ? { shippingOptionIds } : {}) })} /> : quoteResult ? <>
           {quoteResult.groups.map((group) => <View key={group.seller.id} style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}><Icon name="Store" size={18} color={tokens.mutedForeground} /><Text numberOfLines={1} style={[type.body, { color: tokens.foreground, fontWeight: '600', flex: 1 }]}>{group.seller.name}</Text></View>
             {group.items.map((item, index) => <CheckoutItemRow key={item.id} item={item} divider={index < group.items.length - 1} />)}
@@ -641,11 +639,6 @@ export function CheckoutScreen() {
             {openNotes[group.seller.id] || notes[group.seller.id] ? <View style={{ marginTop: 8 }}><TextField label="Note to seller" value={notes[group.seller.id] ?? ''} onChangeText={(value) => setNotes((current) => ({ ...current, [group.seller.id]: value }))} placeholder="Delivery instructions…" autoFocus={!notes[group.seller.id]} /></View>
               : <View style={{ alignSelf: 'flex-start' }}><Button title="Add a note to the seller" accessibilityLabel={`Add a note to ${group.seller.name}`} icon="MessageSquare" variant="ghost" onPress={() => setOpenNotes((current) => ({ ...current, [group.seller.id]: true }))} /></View>}
           </View>)}
-          {/* Voucher applies on tap (or the return key), not on every keystroke: a half-typed code used to re-quote. */}
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-            <View style={{ flex: 1 }}><TextField label="Voucher code" value={voucherDraft} onChangeText={(value) => setVoucherDraft(value.toUpperCase())} onSubmitEditing={() => setVoucherCode(voucherDraft.trim())} placeholder="Enter a code" autoCapitalize="characters" returnKeyType="done" /></View>
-            {voucherCode && voucherCode === voucherDraft.trim() ? <Button title="Remove" variant="ghost" onPress={() => { setVoucherCode(''); setVoucherDraft(''); }} /> : <Button title="Apply" variant="secondary" disabled={!voucherDraft.trim()} onPress={() => setVoucherCode(voucherDraft.trim())} />}
-          </View>
           <View style={{ gap: 8 }}><SectionHeader title="Pay with" />{(['WALLET', 'VIETQR'] as const).map((method) => {
             const enough = method !== 'WALLET' || walletEnough;
             const checked = selectedPaymentMethod === method;
@@ -725,9 +718,12 @@ export function PaymentScreen() {
   const paymentRequestKey = useRef({ fingerprint: '', key: '' });
   const intent = intentQuery.data;
   const terminal = intent ? isPaymentTerminal(intent.status) : false;
-  const intentIdForTimer = intent?.id;
-  const expiryForTimer = intent?.expiresAt;
-  const [seconds, setSeconds] = useState(900);
+  const expiry = intent ? Date.parse(intent.expiresAt) : NaN;
+  const [now, setNow] = useState(Date.now);
+  const seconds = Number.isFinite(expiry) ? Math.max(0, Math.ceil((expiry - now) / 1000)) : 0;
+  const retryAvailable = intent?.status === 'FAILED' && seconds > 0;
+  const displayStatus = intent?.status === 'FAILED' && !retryAvailable ? 'EXPIRED' : intent?.status;
+  const showTimer = Boolean(intent) && (!terminal || retryAvailable) && seconds > 0;
   useEffect(() => {
     if (!intent || intent.status !== 'SUCCEEDED' || routed.current) return;
     routed.current = true;
@@ -735,16 +731,16 @@ export function PaymentScreen() {
     router.replace({ pathname: '/order-success', params: { parentOrderId: intent.parentOrderId, orderNumber: intent.orderNumber, total: intent.amount, sellerOrders: queryParams(params.sellerOrders) } });
   }, [intent, params.sellerOrders, router]);
   useEffect(() => {
-    if (!expiryForTimer || terminal) return;
-    const interval = setInterval(() => setSeconds(Math.max(0, Math.floor((new Date(expiryForTimer).getTime() - Date.now()) / 1000))), 1000);
-    return () => clearInterval(interval);
-  }, [intentIdForTimer, expiryForTimer, terminal]);
+    if (!showTimer) return;
+    const timeout = setTimeout(() => setNow(Date.now()), Math.max(0, Math.min(1000, expiry - Date.now())));
+    return () => clearTimeout(timeout);
+  }, [expiry, now, showTimer]);
   const copyReference = async () => { if (!intent?.reference) return; await Clipboard.setStringAsync(intent.reference); setCopied(true); };
   const retryWithOtherMethod = () => {
-    if (!intent) return;
+    if (!intent || !retryAvailable || retry.isPending || Date.now() >= expiry) return;
     const paymentMethod = intent.method === 'WALLET' ? 'VIETQR' : 'WALLET';
     setError('');
-    const fingerprint = `${intent.parentOrderId}:${paymentMethod}`;
+    const fingerprint = `${intent.id}:${paymentMethod}`;
     if (paymentRequestKey.current.fingerprint !== fingerprint) paymentRequestKey.current = { fingerprint, key: createIdempotencyKey() };
     retry.mutate({ parentOrderId: intent.parentOrderId, paymentMethod, idempotencyKey: paymentRequestKey.current.key }, { onSuccess: (next) => router.replace({ pathname: '/pay/[intentId]', params: { intentId: next.id, parentOrderId: next.parentOrderId, orderNumber: next.orderNumber, total: next.amount, sellerOrders: queryParams(params.sellerOrders) } }), onError: (failure) => setError(getErrorMessage(failure)) });
   };
@@ -772,7 +768,7 @@ export function PaymentScreen() {
           <AppText variant="small" tone="muted">{terminal ? 'Amount' : 'Amount to pay'}</AppText>
           <Money amount={intent.amount} size="display" />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <StatusBadge status={intent.status} label={PAYMENT_STATUS_LABEL[intent.status]} />
+            <StatusBadge status={displayStatus ?? intent.status} label={PAYMENT_STATUS_LABEL[displayStatus ?? intent.status]} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Text style={[type.small, { color: tokens.mutedForeground }]}>Order</Text><MonoText selectable>{intent.orderNumber}</MonoText></View>
           </View>
         </View>
@@ -800,13 +796,21 @@ export function PaymentScreen() {
           <AppText variant="h3" style={{ textAlign: 'center' }}>Payment received</AppText>
           <AppText variant="small" tone="muted" style={{ textAlign: 'center' }}>Opening your order confirmation…</AppText>
         </View> : null}
-        {intent.status === 'FAILED' || intent.status === 'CANCELLED' ? <View style={{ gap: 12 }}>
-          <View style={{ gap: 4 }}><AppText variant="h3">Payment not completed</AppText><AppText variant="small" tone="muted">{intent.failureReason ?? 'Your order stays reserved while the payment window is open.'}</AppText></View>
+        {retryAvailable ? <View style={{ gap: 12 }}>
+          <View style={{ gap: 4 }}>
+            <AppText variant="h3">Payment not completed</AppText>
+            {intent.failureReason ? <AppText variant="small" tone="muted">{intent.failureReason}</AppText> : null}
+            <AppText variant="small" tone="muted">Your items are still held until the payment window ends.</AppText>
+          </View>
           <Button title={`Try ${intent.method === 'WALLET' ? 'VietQR' : 'Wallet'} instead`} onPress={retryWithOtherMethod} loading={retry.isPending} />
         </View> : null}
-        {intent.status === 'EXPIRED' ? <View style={{ gap: 12 }}>
-          <View style={{ gap: 4 }}><AppText variant="h3">Payment window expired</AppText><AppText variant="small" tone="muted">The reservation has ended. Return to your cart to place a new order.</AppText></View>
+        {displayStatus === 'CANCELLED' || displayStatus === 'EXPIRED' ? <View style={{ gap: 12 }}>
+          <View style={{ gap: 4 }}>
+            <AppText variant="h3">{displayStatus === 'CANCELLED' ? 'Payment cancelled' : 'Payment window expired'}</AppText>
+            <AppText variant="small" tone="muted">{displayStatus === 'CANCELLED' ? 'Nothing was charged. Your items were released.' : 'The reservation has ended. Your items were released.'}</AppText>
+          </View>
           <Button title="Continue shopping" onPress={() => router.replace('/search')} />
+          <Button title="View my orders" variant="secondary" onPress={() => router.replace('/orders')} />
         </View> : null}
         {error ? <Notice tone="destructive">{error}</Notice> : null}
         {!terminal ? <Button title="Cancel payment" variant="ghost" onPress={cancelPayment} loading={cancel.isPending} /> : null}

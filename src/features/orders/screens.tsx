@@ -272,7 +272,7 @@ export function OrderDetailScreen({ orderReturn }: { orderReturn?: ReturnSummary
       <Button title="Confirm received" loading={action.isPending} onPress={() => void confirm().catch(() => undefined)} />
     </BottomSheet>
     <BottomSheet visible={sheet === 'cancel'} title="Cancel this order?" onClose={() => setSheet(null)}>
-      <Text style={[type.small, { color: colors.mutedForeground }]}>Pick a reason. If you already paid, the money goes back to where it came from.</Text>
+      <Text style={[type.small, { color: colors.mutedForeground }]}>Pick a reason. If you already paid, your payment goes back to your wallet.</Text>
       <View accessibilityRole="radiogroup">
         {reasonOptions.map((option) => {
           return <Radio key={option} selected={reason === option} label={option} onSelect={() => { setReason(option); void Haptics.selectionAsync().catch(() => undefined); }} />;

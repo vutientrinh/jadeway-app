@@ -46,9 +46,10 @@ export function useOrderAction() {
         method: 'POST',
         ...(action === 'cancel' ? { body: jsonBody({ reason }) } : {}),
       }),
-    onSuccess: (order) => {
-      void client.setQueryData(orderKeys.detail(order.id), order);
+    onSuccess: (order, { action }) => {
+      client.setQueryData(orderKeys.detail(order.id), order);
       void client.invalidateQueries({ queryKey: orderKeys.all });
+      if (action === 'cancel') void client.invalidateQueries({ queryKey: ['wallet'] });
     },
   });
 }
